@@ -60,4 +60,6 @@ const dist=(a,b)=>{const p=parseInt(a.slice(1),16),q=parseInt(b.slice(1),16);ret
 function pick(L,a,b){return L.slice().sort((x,y)=>Math.min(dist(y,a),dist(y,b))-Math.min(dist(x,a),dist(x,b)))[0]}
 /** évite deux maillots confondables */
 export function clash(k1,k2){return dist(k1.colors[0],k2.colors[0])<130}
+/** maillot de gardien distinct des deux maillots de champ */
+export function gkClear(k,o){const L=[k.gk,'#e8b400','#17a35b','#e0531f','#7a3fd0','#19b3c9'],d=c=>Math.min(dist(c,k.colors[0]),dist(c,o.colors[0]));if(d(L[0])>=130)return k;return{...k,gk:L.slice().sort((a,b)=>d(b)-d(a))[0]}}
 export function pickKits(h,a,ih=0,ia=0){const H=kitsOf(h)[ih],A=kitsOf(a);if(!clash(H,A[ia]))return[ih,ia];for(const i of[1,2,0])if(!clash(H,A[i]))return[ih,i];return[ih,1]}

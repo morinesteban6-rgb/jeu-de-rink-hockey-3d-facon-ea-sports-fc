@@ -1,6 +1,6 @@
 // Réalisation TV : caméra principale intelligente, angles spéciaux, présentations, ralentis.
 import * as THREE from 'three'; import {GOAL,clamp,lerp,hyp} from '../sim/const.js';
-export const CAMS={tele:{n:'Télé'},large:{n:'Panoramique'},proche:{n:'Latérale proche'},but:{n:'Derrière l’action'},haute:{n:'Tactique'}};
+export const CAMS={tele:{n:'Télé'},large:{n:'Panoramique'},proche:{n:'Latérale proche'},but:{n:'Derrière mon équipe'},haute:{n:'Tactique'}};
 export class Director{
   constructor(cam,q){this.cam=cam;this.mode='tele';this.p=new THREE.Vector3(0,10,18);this.t=new THREE.Vector3();this.fov=34;this.shot=null;this.fx=0;this.fz=0;this.zoom=1;this.h=10;this.hz=18.6;this.shk=0;this.k=1}
   setHall(gym){this.h=gym?6.9:9.6;this.hz=gym?16.6:19.2;this.gym=gym}
@@ -13,7 +13,7 @@ export class Director{
       else if(this.mode==='large'){P.set(x*.42,this.h+1.4,this.hz+1.2);T.set(x*.72,0,z*.15-.8);F=44*this.zoom}
       else if(this.mode==='proche'){P.set(x*.92,this.h*.62,this.hz*.72);T.set(x,.6,z*.5);F=36*this.zoom}
       else if(this.mode==='haute'){P.set(x*.8,this.gym?7.2:14,this.gym?9:11);T.set(x,0,z*.4-1);F=(this.gym?56:46)*this.zoom}
-      else{const h=m.teams.find(t=>t.isHuman)||m.teams[0],d=h.dir;P.set(clamp(this.fx-d*8.4,-19.5,19.5),4.3,z*.55);T.set(this.fx+d*4.5,.3,z*.75);F=48}}
+      else{const h=m.teams.find(t=>t.isHuman)||m.teams[0],d=h.dir;/* derrière l'équipe, but adverse en haut : la caméra monte et s'avance avec la balle */const u=clamp(b.x*d,-17,17);this.fu=this.hard||this.fd!==d?u:this.fu+(u-this.fu)*(1-Math.exp(-dt*2.6));this.fd=d;const q=this.fu;P.set(d*Math.max(q-9.2,-20.6),this.gym?6.3:7.2,z*.62);T.set(d*Math.min(q+3.6-1.7*clamp((-q-7)/7,0,1),16.6),0,z*.78);F=46*(m.owner&&m.owner.charging?.96:1)}}
     F=F/Math.pow(as,.55)*(this.shot?1:this.close||1);const k=this.hard?1:1-Math.exp(-dt*(this.shot?sp:4.2));this.hard=false;this.p.lerp(P,k);this.t.lerp(T,k);this.fov+=(F-this.fov)*k;cam.position.copy(this.p);this.shk*=Math.exp(-dt*5);if(this.shk>.002){const q=performance.now()*.03;cam.position.x+=Math.sin(q*1.7)*this.shk*.08;cam.position.y+=Math.sin(q*2.3)*this.shk*.08}cam.up.set(0,1,0);cam.lookAt(this.t);if(Math.abs(cam.fov-this.fov)>.01){cam.fov=this.fov;cam.updateProjectionMatrix()}}
   // ---- plans
   free(kind,taker,d){const f={f:(t,P,T,m)=>{const e=Math.min(1,t/1.2);P.set(taker.x-d*(4.3-.5*e),1.75-.15*e,taker.z+1.35);T.set(GOAL.X*d,.62,0)},fov:34,k:5};this.cut(f)}

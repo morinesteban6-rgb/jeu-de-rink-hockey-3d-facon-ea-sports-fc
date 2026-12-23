@@ -1,15 +1,17 @@
 // Patineur : inertie, carres (adhérence latérale), freinage, fatigue, porteur de balle.
-import {RINK,GOAL,clamp,hyp,wrap,lerp} from './const.js';
+import {traitOf} from './traits.js'; import {RINK,GOAL,clamp,hyp,wrap,lerp} from './const.js';
 let UID=1;
 export class Skater{
+  /** atout du joueur en piste (recalculé après un remplacement) */
+  has(k){if(this.trI!==this.info){this.trI=this.info;this.tr=traitOf(this.info)}return!!this.tr&&this.tr.k===k}
   constructor(info,team,isGK=false){this.id=UID++;this.info=info;this.team=team;this.gk=isGK;this.a=info.attr;this.x=this.z=this.vx=this.vz=0;this.h=0;this.want={x:0,z:0,sprint:false,face:null,brake:false};
     this.stam=1;this.side=-1;this.sideV=0;this.act=null;this.stun=0;this.cool=0;this.touchCool=0;this.fallT=0;this.speedK=1;this.think=Math.random()*.2;this.spot=0;this.blue=0;this.lean=0;this.phase=Math.random();this.shield=false;this.stats={g:0,a:0,sh:0,sot:0,pa:0,pc:0,tk:0,int:0,sv:0,fo:0,lost:0,t:0,rating:6}}
   fwd(){return[Math.sin(this.h),Math.cos(this.h)]}
   right(){return[-Math.cos(this.h),Math.sin(this.h)]}
   speed(){return hyp(this.vx,this.vz)}
-  vmax(ball){const a=this.a;let v=5.5+a.vit*.0165; if(this.want.sprint&&this.stam>.08)v*=1.24; if(ball)v*=.90+.0008*a.dri; return v*(.84+.16*this.stam)*this.speedK}
+  vmax(ball){const a=this.a;let v=5.5+a.vit*.0165; if(this.want.sprint&&this.stam>.08)v*=this.has('vit')?1.29:1.24; if(ball)v*=.90+.0008*a.dri; return v*(.84+.16*this.stam)*this.speedK}
   /** point de contrôle de la balle devant la lame */
-  ballPoint(out){const f=this.fwd(),r=this.right(),s=this.side,sp=Math.min(1,this.speed()/7),reach=.74+.10*sp,lat=-.02-s*.26;out.x=this.x+f[0]*reach+r[0]*lat;out.z=this.z+f[1]*reach+r[1]*lat;return out}
+  ballPoint(out){const f=this.fwd(),r=this.right(),s=this.side,sp=Math.min(1,this.speed()/7),reach=.74+.10*sp,lat=-.02-s*.26*(1+.6*(this.wide||0));out.x=this.x+f[0]*reach+r[0]*lat;out.z=this.z+f[1]*reach+r[1]*lat;return out}
   move(dt,hasBall){
     if(this.fallT>0){this.fallT-=dt;const k=Math.exp(-2.2*dt);this.vx*=k;this.vz*=k;this.integrate(dt);return}
     const w=this.want,vm=this.vmax(hasBall)*(this.stun>0?.45:1);let m=hyp(w.x,w.z);const wx=m>1?w.x/m:w.x,wz=m>1?w.z/m:w.z;m=Math.min(m,1);
