@@ -238,92 +238,89 @@ def garment(name,H,W,v,J,arm,body,kind,sel,off,pinf,mats,tris,sleeveT=.8,frames=
     bind(ob,arm); print(name,len(ob.data.vertices),'v'); return ob
 
 def goalie_mask(G,hc,J,arm):
-    """coque paramétrée en polaire autour de l'axe du visage : l'anneau 0 suit le bord de l'ouverture"""
-    c0=hc+np.array([0,-.014,-.052]); A0,B0=.080,.080; n=96; PH=np.arange(n)*2*math.pi/n
-    def inside(p):
-        q=p-c0; x,y,z=q[...,0],q[...,1],q[...,2]
-        ax=.120-.026*sstep(-.03,-.155,z); ay=np.where(y<0,.146-.010*sstep(.02,.15,z),.150); az=np.where(z>0,.200,.156)
-        return (np.abs(x)/ax)**2.35+(np.abs(y)/ay)**2.2+(np.abs(z)/az)**2.6
-    def rad(d):
-        lo=np.full(d.shape[:-1],.02); hi=np.full(d.shape[:-1],.32)
-        for _ in range(34): m=(lo+hi)/2; k=inside(c0+d*m[...,None])<1; lo=np.where(k,m,lo); hi=np.where(k,hi,m)
-        return (lo+hi)/2
-    def dr(al,ph): return np.stack([np.sin(al)*np.cos(ph),-np.cos(al),np.sin(al)*np.sin(ph)],-1)
-    def surf(al,ph,o=0):
-        al,ph=np.broadcast_arrays(al,ph); d=dr(al,ph); return c0+d*(rad(d)+o)[...,None]
-    se=(np.abs(np.cos(PH)/A0)**3.2+np.abs(np.sin(PH)/B0)**3.2)**(-1/3.2)                      # ouverture : rectangle très arrondi
-    lo=np.full(n,.05); hi=np.full(n,1.4)
-    for _ in range(34):
-        m=(lo+hi)/2; d=dr(m,PH); k=rad(d)*np.sin(m)<se; lo=np.where(k,m,lo); hi=np.where(k,hi,m)
-    a0=(lo+hi)/2; a1=np.interp(np.sin(PH),[-1,-.75,-.35,0,.5,1],[1.30,1.42,1.72,1.86,2.05,2.30]); R_=22; rings=[]; uvr=[]
+    """casque intégral de gardien (photo de référence) : coque noire en deux parties, visière transparente, grille fil au menton, sangle arrière"""
+    HB=BONES.index('head'); n=176; R_=46; AZ=np.arange(n)*2*math.pi/n                        # azimut 0 = nuque, pi = visage (-Y)
+    fr=lambda a:np.abs((a-math.pi+math.pi)%(2*math.pi)-math.pi)                                  # écart angulaire au visage
+    ell=lambda a,rx,ry:np.stack([np.sin(a)*rx,np.cos(a)*ry],-1)
+    # bord inférieur : au-dessus des sourcils, descend devant l'oreille jusqu'à la mâchoire, remonte un peu sur la nuque
+    d=fr(AZ); edge=.024-.004*np.cos(d*2)*(d<.8)+(-.116)*sstep(1.02,1.34,d)+.022*sstep(2.0,3.0,d)
+    TOP=.147; rings=[]; g=lambda x,s:np.exp(-(x/s)**2)
+    V=[];U=[]
     for q in range(R_):
-        t=q/(R_-1); al=a0+(a1-a0)*t; d=dr(al,PH); r=rad(d); x=d[:,0]*r; up=np.clip(np.sin(PH),0,1)
-        o=.0045*np.exp(-(t/.07)**2)                                                              # lèvre du cadre
-        o=o+.0040*np.exp(-(x/.022)**2)*up*sstep(.10,.28,t)                                          # arête centrale
-        o=o-.0040*np.exp(-((np.abs(x)-.040)/.011)**2)*up*sstep(.18,.34,t)*sstep(1,.8,t)              # gorges latérales
-        side=np.abs(np.cos(PH))**2; o=o-.0050*side*np.exp(-((t-.42)/.13)**2)+.0030*side*np.exp(-((t-.72)/.12)**2)   # joues creusées, oreilles
-        o=o+.0035*np.exp(-((t-1)/.05)**2); rings.append(c0+d*(r+o)[:,None]); uvr.append(np.stack([.5+.5*(.30+.69*t)*np.cos(PH),.5+.5*(.30+.69*t)*np.sin(PH)],1))
-    V=np.concatenate(rings); U=np.concatenate(uvr); F=[[q*n+i,q*n+(i+1)%n,(q+1)*n+(i+1)%n,(q+1)*n+i] for q in range(R_-1) for i in range(n)]
-    nn=vnormals(V,F); 
-    if ((V-c0)*nn).sum(1).mean()<0: F=flip(F)
-    W=np.zeros((len(V),len(BONES))); W[:,BONES.index('head')]=1
-    ob=make_mesh('gk_mask',V,F,uv=[U[i] for f in F for i in f],W=W,arm=arm,mats=[mat('mask',(1,1,1),.2)])
-    # épaisseur de la coque et mousse intérieure
-    inn=[c0+(r-c0)*.955 for r in rings]; L=[rings[0],c0+(rings[0]-c0)*.975]+inn[::3]+[inn[-1],rings[-1]]; VV=np.concatenate(L); FF=[[q*n+i,q*n+(i+1)%n,(q+1)*n+(i+1)%n,(q+1)*n+i] for q in range(len(L)-1) for i in range(n)]
-    if (vnormals(VV,FF)[2*n:3*n]*(VV[2*n:3*n]-c0)).sum()>0: FF=flip(FF)
-    G.add(VV,FF,(.045,.045,.05),'head')
-    # bonnet de mousse sous la coque
-    T=np.arange(48)*2*math.pi/48; fr_=np.clip(-np.sin(T),0,1); bk_=np.clip(np.sin(T),0,1); b0=-.060-.035*bk_+.128*sstep(.45,.78,fr_); r=[]; U0=np.arcsin(np.clip(b0/.146,-1,1))
-    for t in np.linspace(0,1,12): u=U0+(math.pi/2-.02-U0)*t; r.append(np.stack([np.cos(u)*np.cos(T)*.109,np.cos(u)*np.sin(T)*.131-.014,np.sin(u)*.137],1)+hc)
-    V,F=loft(r); G.add(V,F,(.03,.03,.034),'head')
-    # plaque arrière
-    ph=np.arange(40)*2*math.pi/40; back=np.array([0,1.,.10]); back/=np.linalg.norm(back); ux=np.array([1.,0,0]); uz=np.cross(ux,back)
-    def bd(a,p): return back*np.cos(a)+(ux*np.cos(p)+uz*np.sin(p))*np.sin(a)
-    rg=[]
-    for t in np.linspace(1,0.02,9):
-        d=np.array([bd(.60*t*(1-.10*abs(math.sin(q))),q) for q in ph]); rg.append(c0+d*(rad(d)+.001+.004*(1-t**6))[:,None])
-    V=np.concatenate(rg); F=[[q*40+i,q*40+(i+1)%40,(q+1)*40+(i+1)%40,(q+1)*40+i] for q in range(8) for i in range(40)]
-    V=np.concatenate([V,[rg[-1].mean(0)]]); F+=[[8*40+i,8*40+(i+1)%40,len(V)-1] for i in range(40)]
-    if (vnormals(V,F)*(V-c0)).sum()<0: F=flip(F)
-    G.add(V,F,(.05,.05,.055),'head')
-    def sweep(path,r,c,m=0,k=8,flat=1.0,up=None):
+        t=q/(R_-1); el=(t**.92)*math.pi/2; ze=edge*(1-np.sin(el))**1.0+TOP*np.sin(el)
+        zz=np.clip(ze/TOP,-1,1); k=np.where(ze>0,(1-np.clip(zz,0,1)**2.35)**(1/2.35),1-.055*sstep(0,-.10,ze))    # profil bombé, joues légèrement rentrées
+        p=ell(AZ,.117,.146)*k[:,None]; p[:,1]+=.004; x=p[:,0]; y=p[:,1]
+        o=np.zeros(n); up=sstep(.045,.085,ze)
+        # calotte centrale surélevée, bordée de deux gorges, qui file du front vers l'arrière
+        o+=.0075*up*sstep(.056,.049,np.abs(x))*sstep(.128,.112,y); o-=.0038*up*g(np.abs(x)-.061,.0050)*sstep(-.13,-.09,y)
+        # bandeau frontal renflé et pli au-dessus
+        f=sstep(1.25,.85,d); o+=.0075*f*sstep(.076,.066,ze)*sstep(.020,.045,ze); o-=.0038*f*g(ze-.080,.0045); o+=.0022*f*g(ze-.026,.005)
+        # nervures latérales inclinées
+        sd=g(d-1.62,.42); o-=.0042*sd*g(ze-.046-.034*(d-1.62),.0040); o+=.0038*sd*g(ze-.063-.034*(d-1.62),.009); o-=.0034*sd*g(ze-.012-.02*(d-1.62),.0036)*(d>1.3)
+        # jonction coque avant / coque arrière : marche nette
+        jn=1.86+.22*sstep(.02,.12,ze); o-=.0042*g(d-jn,.022)*(ze<.128); o-=.0022*sstep(jn,jn+.03,d)*(ze<.128)
+        # oreille et bosse occipitale
+        o+=.0045*g(d-1.55,.22)*g(ze+.045,.034); o+=.0060*sstep(2.35,3.0,d)*g(ze+.010,.030); o+=.0022*g(t,.035)
+        nn=np.stack([x/.117**2,y/.146**2,np.clip(ze,0,1)/TOP**2],1); nn/=np.linalg.norm(nn,axis=1,keepdims=True)+1e-9
+        V.append(hc+np.stack([x,y,ze],1)+nn*o[:,None]); U.append(t)
+    rings=V; V=np.concatenate(V); F=[];uv=[]
+    for q in range(R_-1):
+        for i in range(n):
+            a=[(q,i),(q,i+1),(q+1,i+1),(q+1,i)]; F.append([r*n+(c%n) for r,c in a]); uv+=[(c/n,1-U[r]) for r,c in a]
+    if (vnormals(V,F)*(V-hc)).sum()<0: F=flip(F); uv=[uv[4*f+3-k] for f in range(len(F)) for k in range(4)]
+    W=np.zeros((len(V),len(BONES))); W[:,HB]=1; ob=make_mesh('gk_mask',V,F,uv=uv,W=W,arm=arm,mats=[mat('mask',(1,1,1),.4)])
+    # tranche de la coque et mousse intérieure
+    c0=hc+np.array([0,.0,.02]); cx=lambda r,k:np.stack([hc[0]+(r[:,0]-hc[0])*k,hc[1]+(r[:,1]-hc[1])*k,r[:,2]],1)
+    L=[rings[0],cx(rings[0],.968)-[0,0,.001],cx(rings[0],.95)+[0,0,.004]]+[hc+(r-hc)*.94 for r in rings[3::3]]
+    VV=np.concatenate(L); FF=[[q*n+i,q*n+(i+1)%n,(q+1)*n+(i+1)%n,(q+1)*n+i] for q in range(len(L)-1) for i in range(n)]
+    if (vnormals(VV,FF)[4*n:5*n]*(VV[4*n:5*n]-hc)).sum()>0: FF=flip(FF)
+    G.add(VV,FF,(.05,.05,.055),'head')
+    def sweep(path,r,c,m=0,k=8,flat=1.0,ctr0=None):
         path=np.asarray(path); tg=np.gradient(path,axis=0); tg/=np.linalg.norm(tg,axis=1,keepdims=True); L=[]
         for p,t in zip(path,tg):
-            o=p-c0; o=o-t*(o@t); o/=np.linalg.norm(o); b=np.cross(t,o); a=np.arange(k)*2*math.pi/k; L.append(p+np.outer(np.cos(a)*r,o)+np.outer(np.sin(a)*r*flat,b))
-        V=np.concatenate(L); F=[[q*k+i,q*k+(i+1)%k,(q+1)*k+(i+1)%k,(q+1)*k+i] for q in range(len(L)-1) for i in range(k)]
-        ctr=np.repeat(path,k,0)
-        if ((V-ctr)*vnormals(V,F)).sum()<0: F=flip(F)
-        G.add(V,F,c,'head',m)
-    # sangles entre coque et plaque
-    def strap(d0,d1):
-        P=[]
-        for t in np.linspace(0,1,9): d=d0*(1-t)+d1*t; d/=np.linalg.norm(d); P.append(c0+d*(rad(d)+.004))
-        sweep(P,.0022,(.10,.10,.11),0,8,5.0); d=d0*.5+d1*.5; d/=np.linalg.norm(d); B=c0+d*(rad(d)+.007); X=np.cross(d,[0,0,1.]); X/=np.linalg.norm(X); Vb,Fb=rbox(B,(.026,.022,.005),np.stack([X,np.cross(d,X),d],1),.3,1); G.add(Vb,Fb,(.6,.62,.65),'head',1)
-    strap(dr(2.22,math.pi/2),bd(.50,math.pi/2 if uz[2]>0 else -math.pi/2))
-    for sx in (0,math.pi):
-        for h0,h1 in ((.30,.35),(-.18,-.30)):
-            a_=np.interp(math.sin(h0),[-1,-.75,-.35,0,.5,1],[1.30,1.42,1.72,1.86,2.05,2.30])-.06; s_=1 if sx==0 else -1; d0=dr(a_,h0 if s_>0 else math.pi-h0); z=1 if uz[2]>0 else -1; strap(d0,bd(.52,z*h1 if s_>0 else math.pi-z*h1))
-    # grille « œil de chat » bombée
-    def front(x,z,o):
-        x=np.atleast_1d(np.asarray(x,float)); z=np.broadcast_to(np.asarray(z,float),x.shape); lo=np.zeros(len(x)); hi=np.full(len(x),.2)
-        for _ in range(30): m=(lo+hi)/2; k=inside(c0+np.stack([x,-m,z],1))<1; lo=np.where(k,m,lo); hi=np.where(k,hi,m)
-        return c0+np.stack([x,-(lo+hi)/2-o,z],1)
-    bul=lambda x,z:.008+.022*np.clip(1-(np.abs(x)/.09)**2.4-(np.abs(z)/.09)**2.4,0,1)
-    lim=lambda u,a,b:a*np.clip(1-np.abs(u/b)**3.2,0,1)**(1/3.2); A1,B1=A0*1.13,B0*1.12
-    CH=(.78,.80,.83); an=np.linspace(0,2*math.pi,73); q=(np.abs(np.cos(an)/A1)**3.2+np.abs(np.sin(an)/B1)**3.2)**(-1/3.2); lx,lz=q*np.cos(an),q*np.sin(an); sweep(front(lx,lz,.0075),.0032,CH,1)
-    for z in (.047,-.016,-.040,-.062): m=lim(z,A1,B1); x=np.linspace(-m,m,21); sweep(front(x,z,bul(x,z)),.0026,CH,1)
-    for x in (0,-.027,.027,-.054,.054): m=lim(x,B1,A1); z=np.linspace(-m,m if abs(x)>.04 else m,21); sweep(front(np.full(21,x),z,bul(x,z)+.0035),.0024,CH,1)
-    for ang in (.62,math.pi-.62,-.62,math.pi+.62,math.pi/2):                                         # pattes et vis
-        q=(abs(math.cos(ang)/A1)**3.2+abs(math.sin(ang)/B1)**3.2)**(-1/3.2)*1.02; p=front([q*math.cos(ang)],q*math.sin(ang),.0085)[0]; d=p-c0; d/=np.linalg.norm(d); X=np.cross(d,[0,0,1.]); X/=np.linalg.norm(X); Rm=np.stack([X,np.cross(d,X),d],1)
-        Vb,Fb=rbox(p,(.024,.015,.010),Rm,.4,2); G.add(Vb,Fb,(.10,.10,.11),'head'); Vb,Fb=cyl(p+d*.003,p+d*.0075,.0040,n=10); G.add(Vb,Fb,(.85,.86,.88),'head',1)
-    # mentonnière et protège-gorge
-    Vb,Fb=rbox(front([0],-.098,-.030)[0],(.062,.030,.034),np.eye(3),.7,3); G.add(Vb,Fb,(.05,.05,.055),'head')
+            o=p-(c0 if ctr0 is None else ctr0); o=o-t*(o@t); o/=np.linalg.norm(o); b=np.cross(t,o); a=np.arange(k)*2*math.pi/k; L.append(p+np.outer(np.cos(a)*r,o)+np.outer(np.sin(a)*r*flat,b))
+        Vv,Ff=loft(L); ctr=np.concatenate([np.repeat(path,k,0),path[:1],path[-1:]])
+        if ((Vv-ctr)*vnormals(Vv,Ff)).sum()<0: Ff=flip(Ff)
+        G.add(Vv,Ff,c,'head',m)
+    # ---- visière : écran bombé, plus bas devant, qui passe devant la coque aux tempes
+    def scr(a,z,o=0):
+        """a : angle depuis le visage (+ = gauche du gardien), z relatif à hc"""
+        a,z=np.broadcast_arrays(np.asarray(a,float),np.asarray(z,float)); lo=sstep(-.055,-.158,z); rx=.122-.030*lo+o; ry=.163-.024*lo+o
+        e=2.35; c,s=np.cos(a),np.sin(a); r=(np.abs(s/rx)**e+np.abs(c/ry)**e)**(-1/e); return hc+np.stack([s*r,-c*r+.004,z],-1)
+    AM=1.24; zt=lambda a:.027-.006*sstep(.75,AM,np.abs(a)); zb=lambda a:-.100+.004*np.cos(a*2)
+    na,nz=49,15; A_=np.linspace(-AM,AM,na); P=np.array([[scr(a,zb(a)+(zt(a)-zb(a))*v) for a in A_] for v in np.linspace(0,1,nz)]).reshape(-1,3)
+    F=[[q*na+i,q*na+i+1,(q+1)*na+i+1,(q+1)*na+i] for q in range(nz-1) for i in range(na-1)]
+    if (vnormals(P,F)*(P-hc)).sum()<0: F=flip(F)
+    W=np.zeros((len(P),len(BONES))); W[:,HB]=1; vis=make_mesh('gk_visor',P,F,uv=[((i%na)/(na-1),(i//na)/(nz-1)) for f in F for i in f],W=W,arm=arm,mats=[mat('visor',(1,1,1),.05)])
+    CL=(.80,.83,.86); a=np.linspace(-AM,AM,41)
+    sweep(scr(a,zt(a),.001),.0024,CL,1); sweep(scr(a,zt(a)-.013,.0015)[6:-6],.0015,CL,1,6)                    # cadre haut : double jonc et entretoises
+    for q in np.linspace(-.92,.92,9): sweep([scr(q,zt(q)-.013+.013*u,.0015) for u in np.linspace(0,1,3)],.0018,CL,1,6)
+    for s_ in (-1,1): sweep([scr(s_*AM,zb(AM)+(zt(AM)-zb(AM))*u,.001) for u in np.linspace(0,1,9)],.0032,CL,1)
+    # grille du menton : fils qui prolongent l'écran et passent sous la mâchoire
+    for z,w,r in ((-.100,AM,.0024),(-.118,1.12,.0020),(-.136,1.02,.0020),(-.152,.92,.0026)): b=np.linspace(-w,w,33); sweep(scr(b,z+.012*sstep(.55,1.25,np.abs(b)),.001),r,CL,1,7)
+    for q in np.linspace(-.88,.88,7): sweep([scr(q,-.100+(-.152+.012*float(sstep(.55,1.25,abs(q)))+.100)*u,.0032) for u in np.linspace(0,1,7)],.0017,CL,1,6)
+    for s_ in (-1,1): sweep([scr(s_*(AM+(.92-AM)*u),-.100+.012-.052*u,.001) for u in np.linspace(0,1,7)],.0026,CL,1)
+    # attaches noires sur la coque, montant latéral, vis
+    for s_ in (-1,1):
+        sweep([scr(s_*(AM+.035),-.086+.104*u,.003) for u in np.linspace(0,1,9)],.0030,(.05,.05,.055),0,8,3.4)
+        for z in (.010,-.064):
+            p=scr(s_*(AM+.10),z,.0045); dd=np.array([p[0]-hc[0],(p[1]-hc[1])*.5,0]); dd/=np.linalg.norm(dd); X=np.cross([0,0,1.],dd); Rm=np.stack([X,[0,0,1.],dd],1)
+            Vb,Fb=rbox(p,(.034,.016,.007),Rm,.35,2); G.add(Vb,Fb,(.06,.06,.065),'head'); Vb,Fb=cyl(p+dd*.002,p+dd*.0052,.0042,n=10); G.add(Vb,Fb,(.75,.77,.8),'head',1)
+    for q in (-.42,.42):                                                                              # deux vis du bandeau
+        p=scr(q,.047,-.009); dd=p-hc; dd[2]=0; dd/=np.linalg.norm(dd); Vb,Fb=cyl(p,p+dd*.0055,.0052,n=10); G.add(Vb,Fb,(.07,.07,.075),'head')
+    # sangle arrière : passe sur la nuque, la languette dépasse
+    ed=lambda q,z,o:hc+np.array([math.sin(q)*(.113+o),math.cos(q)*(.142+o)+.004,z])
+    sweep([ed(q,-.052-.014*math.cos(q),.004) for q in np.linspace(-1.15,1.15,25)],.0020,(.05,.05,.055),0,8,5.0)
+    b=ed(.10,-.066,.006); sweep([b+np.array([.010*u,.040*u,-.020*u**2]) for u in np.linspace(0,1,7)],.0018,(.06,.06,.065),0,8,4.5)
+    Vb,Fb=rbox(ed(.03,-.066,.007),(.030,.007,.022),np.eye(3),.35,2); G.add(Vb,Fb,(.09,.09,.095),'head')
+    # jugulaire et tour de cou
+    for s_ in (-1,1): sweep([hc+np.array([s_*(.098-.052*u**1.6),-.020-.052*u,-.085-.060*u]) for u in np.linspace(0,1,9)],.0015,(.05,.05,.055),0,6,4.5)
     nk=J['neck_01'][0]; m=48; T=np.arange(m)*2*math.pi/m; L=[]
-    for rx,ry,dz,fw in [(.066,.070,.075,0),(.074,.079,.070,0),(.078,.083,.035,-.003),(.080,.084,.005,-.004),(.074,.078,-.012,-.002)]: L.append(nk+np.stack([np.cos(T)*rx,np.sin(T)*ry+fw-.004,dz-.030*np.clip(-np.sin(T),0,1)**2*(dz<.05)+0*T],1))
+    for rx,ry,dz,fw in [(.062,.066,.050,0),(.069,.074,.047,0),(.076,.081,.022,-.003),(.080,.084,.002,-.004),(.074,.078,-.012,-.002)]: L.append(nk+np.stack([np.cos(T)*rx,np.sin(T)*ry+fw-.004,dz-.026*np.clip(-np.sin(T),0,1)**2*(dz<.04)+0*T],1))
     V,F=loft(L[::-1],False)
     if (vnormals(V,F)*(V-V.mean(0))*[1,1,0]).sum()<0: F=flip(F)
     wv=np.zeros((len(V),len(BONES))); t=sstep(nk[2]-.03,nk[2]+.07,V[:,2]); wv[:,BONES.index('neck_01')]=t; wv[:,BONES.index('spine_03')]=1-t; G.add(V,F,(.045,.045,.05),wv)
-    return ob
+    return [ob,vis]
 
 def bake_ao(groups,rays=56,dist=.30,k=.92):
     """occlusion ambiante par sommet, en pose de repos ; multiplie la couleur de sommet"""
@@ -423,8 +420,8 @@ def main():
         for q in (.15,.36): Vb,Fb=cyl(base+ax*q+R[:,1]*.0,base+ax*(q+.03),.068,n=16); G.add(Vb,Fb,(.05,.05,.05),cz)
         # protège-cuisses
         th=J[f'thigh_{s}'][0]; d=(k-th)/np.linalg.norm(k-th); c=th+d*.27+np.array([0,-.10,0]); Vb,Fb=rbox(c,(.19,.045,.30),np.eye(3),.4,3); G.add(Vb,Fb,(.06,.06,.065),f'thigh_{s}')
-    # masque de gardien : coque moulée ouverte sur le visage, grille acier, plaque arrière à sangles, protège-gorge
-    hc=(J['head'][0]+[0,0,.09]); objs.append(goalie_mask(G,hc,J,arm))
+    # casque intégral de gardien : coque noire, visière transparente, grille au menton, tour de cou
+    hc=(J['head'][0]+[0,0,.09]); objs+=goalie_mask(G,hc,J,arm)
     objs.append(G.mesh('gear_gk',arm,[gear,metal,team]))
     objs.append(garment('gk_shirt',H,W,vs,J,arm,body,'shirt',isb&(torso|(armw>=.5)&(tt<1.0)),soff(.026),pin_shirt,[kit],5200,1.0,frames=18,bend=.6))
     objs.append(garment('gk_shorts',H,W,vs,J,arm,body,'shorts',isb&hips&(z>.50+LIFT),.030+.030*sstep(.95+LIFT,.6+LIFT,z),lambda c:sstep(.93+LIFT,1.0+LIFT,c[:,2]),[kit],3000,frames=14))
@@ -509,7 +506,7 @@ def main():
     json.dump(meta,open(os.path.join(OUT,'heads.json'),'w'))
     # niveau de détail réduit : bancs, faible puissance
     for o in objs:
-        t=sum(len(p.vertices)-2 for p in o.data.polygons); r={'head':.32,'hair':.45,'gear':.34,'hand':.18,'gk_m':.45}.get(o.name[:4],.45)
+        t=sum(len(p.vertices)-2 for p in o.data.polygons); r={'head':.32,'hair':.45,'gear':.34,'hand':.18,'gk_m':.45,'gk_v':.5}.get(o.name[:4],.45)
         bpy.context.view_layer.objects.active=o; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); m=o.modifiers.new('lod','DECIMATE'); m.ratio=r; bpy.ops.object.modifier_move_to_index(modifier='lod',index=0); bpy.ops.object.modifier_apply(modifier='lod'); o.data.validate()
     for m in bpy.data.materials:
         if m.name.startswith('skin_'): [m.node_tree.nodes.remove(n) for n in list(m.node_tree.nodes) if n.type=='TEX_IMAGE']

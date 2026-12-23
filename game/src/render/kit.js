@@ -42,19 +42,10 @@ export function kitTexture(team,k,num,name,gk=false,size=S){const key=[team.id,J
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.anisotropy=8;cache.set(key,t);if(cache.size>90){const f=cache.keys().next().value;cache.get(f).dispose();cache.delete(f)}return t}
 /** plis calés sur l'atlas des tenues (blender/cloth_normal.py) */
 let FN=null;export function fabricNormal(){if(FN)return FN;FN=new THREE.TextureLoader().load(new URL('../../assets/cloth_n.webp',import.meta.url).href);FN.flipY=false;FN.anisotropy=4;return FN}
-/** peinture du masque de gardien, en polaire autour de l'ouverture : base noire, éclats aux couleurs du club, écusson sur les joues, numéro sur le front */
-const MC=new Map();export function maskTexture(team,num,size=1024){const key=team.id+'|'+team.colors.join()+num;if(MC.has(key))return MC.get(key);const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');g.scale(size/1024,size/1024);let sd=(num||1)*7919+17;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
-  const[a,b]=team.colors,A=luma(a)<.05?(luma(b)<.05?'#c9ced6':b):a,B=A===a?(luma(b)<.05?'#f2f4f7':b):'#f2f4f7';const P=(r,t)=>[512+512*r*Math.cos(t),512-512*r*Math.sin(t)];
-  const G=g.createRadialGradient(512,512,140,512,512,512);G.addColorStop(0,'#1a1c22');G.addColorStop(1,'#08090c');g.fillStyle=G;g.fillRect(0,0,1024,1024);
-  const poly=(pts,f)=>{g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](...P(...p)));g.closePath();g.fillStyle=f;g.fill()};
-  // éclats qui partent du cadre vers l'arrière, symétriques
-  for(const s of[1,-1]){const T=t=>s>0?t:Math.PI-t;for(const[t0,w,r0,r1,k]of[[.98,.30,.33,.99,0],[.62,.13,.34,.90,1],[-.62,.34,.33,.93,0],[-.98,.12,.33,.86,1],[1.30,.09,.36,.80,1]]){const f=k?B:A;poly([[r0,T(t0-w*.5)],[r0,T(t0+w*.5)],[lerp(r0,r1,.55),T(t0+w*.62)],[r1,T(t0+w*.05)],[lerp(r0,r1,.60),T(t0-w*.10)]],f);poly([[lerp(r0,r1,.12),T(t0-w*.24)],[lerp(r0,r1,.5),T(t0+w*.16)],[lerp(r0,r1,.86),T(t0+w*.08)],[lerp(r0,r1,.45),T(t0-w*.02)]],'rgba(0,0,0,.28)')}
-    // aérations
-    for(const[r,t]of[[.60,1.36],[.72,1.38],[.84,1.40]]){const[x,y]=P(r,T(t));g.save();g.translate(x,y);g.rotate(s*.18);g.fillStyle='#000';g.beginPath();g.roundRect(-9,-24,18,46,9);g.fill();g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=2;g.stroke();g.restore()}
-    // écusson du club sur la joue, redressé
-    const[x,y]=P(.66,T(.06));g.save();g.translate(x,y);g.fillStyle='rgba(8,9,12,.9)';g.beginPath();g.arc(0,0,74,0,7);g.fill();g.lineWidth=6;g.strokeStyle=B;g.stroke();g.rotate(0);crest(g,0,0,45,team);g.restore()}
-  // cadre de l'ouverture et numéro
-  g.strokeStyle='#050608';g.lineWidth=26;g.beginPath();g.arc(512,512,160,0,7);g.stroke();g.strokeStyle=B;g.lineWidth=5;g.beginPath();g.arc(512,512,178,0,7);g.stroke();
-  if(num!=null){g.font='800 92px "Barlow Condensed",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=12;g.strokeStyle='#08090c';g.strokeText(String(num),512,268);g.fillStyle='#fff';g.fillText(String(num),512,268)}
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.anisotropy=8;MC.set(key,t);if(MC.size>12){const f=MC.keys().next().value;MC.get(f).dispose();MC.delete(f)}return t}
-const lerp=(a,b,k)=>a+(b-a)*k;
+/** coque du casque de gardien : noir mat, aérations, petit marquage du jeu derrière la tempe (u : tour de tête depuis la nuque, v : du haut vers le bord) */
+let HT=null;export function helmetTexture(){if(HT)return HT;const c=document.createElement('canvas');c.width=2048;c.height=1024;const g=c.getContext('2d');g.fillStyle='#17181b';g.fillRect(0,0,2048,1024);
+  let sd=9;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let i=0;i<9000;i++){g.fillStyle=R()<.5?'rgba(255,255,255,.018)':'rgba(0,0,0,.10)';g.fillRect(R()*2048,R()*1024,2,2)}
+  const vent=(x,y,w,h,a)=>{for(const s of[-1,1]){g.save();g.translate(1024+s*x,y);g.rotate(s*a);g.fillStyle='rgba(120,126,136,.35)';g.beginPath();g.roundRect(-w/2-3,-h/2-3,w+6,h+8,h/2+3);g.fill();g.fillStyle='#000';g.beginPath();g.roundRect(-w/2,-h/2,w,h,h/2);g.fill();g.restore()}};
+  vent(74,372,84,30,.10);vent(96,300,120,30,.12);vent(250,420,96,24,-.12);vent(300,360,110,24,-.14);vent(560,400,120,24,.10);vent(640,340,140,24,.10);vent(820,470,96,26,0);
+  g.font='italic 800 40px "Barlow Condensed",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#dfe3e8';for(const x of[400,1648]){g.save();g.translate(x,215);g.scale(-1.1,-1);g.fillText('RINK PRO',0,0);g.restore()}
+  const t=HT=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.anisotropy=8;return t}

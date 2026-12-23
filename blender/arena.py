@@ -48,23 +48,47 @@ def boards():
     strip(I,0,I,.20,lo); strip(I,.20,I,.94,ad); I2=perimeter(-.015); O2=perimeter(.075); strip(I2,.94,I2,1.0,rail); strip(I2,1.0,O2,1.0,rail); strip(O,0,O,.94,out,False); strip(O2,.94,O2,1.0,rail,False); strip(I2,.94,I,.94,rail,False)
     return g.make()
 def goal():
-    g=G('goal'); red=mat('goal_front',(1.0,.17,.02),.35); wh=mat('goal_rear',(.9,.9,.9),.4); net=mat('net',(1,1,1),.9,double=True); r=.0375; w=.85+r; h=1.05+r; c=.10
+    """cage d'après photo : tubes orange à angles coupés, semelle blanche, plat blanc au sol, filets drapés et enroulés sur la barre"""
+    g=G('goal'); red=mat('goal_front',(1.0,.17,.012),.28); wh=mat('goal_rear',(.50,.51,.53),.42); net=mat('net',(1,1,1),.9,double=True); r=.0375; w=.85+r; h=1.05+r; c=.030
     # repère but : ligne de but en x=0, la cage s'ouvre vers +X, fond vers -X
-    g.tube([(0,-w,0),(0,-w,h-c),(0,-w+c*.35,h-c*.35),(0,-w+c,h),(0,w-c,h),(0,w-c*.35,h-c*.35),(0,w,h-c),(0,w,0)],r,red,14)
-    arc=[(-math.cos(t)*.92*1.0,math.sin(t)*w,.025) for t in np.linspace(-math.pi/2,math.pi/2,17)]; g.tube(arc,.025,wh,8)
-    dp=.40; g.tube([(0,-w,h),(-dp,-w,h),(-dp,w,h),(0,w,h)],.0075,wh,6); top=[(-dp-math.cos(t)*.25,math.sin(t)*w,h) for t in np.linspace(-math.pi/2,math.pi/2,17)]; g.tube(top,.0075,wh,6); g.tube([(0,0,h),(-.65,0,h)],.0075,wh,6); g.tube([(-.92,0,.03),(-.25,0,.045)],.012,wh,6)
-    # filets : mailles 2,5 cm, UV en mètres/0.4 (texture = 16 mailles)
-    k=1/.4; n=len(arc)
-    for i in range(n-1):
-        a,b,c_,d=np.array(arc[i]),np.array(arc[i+1]),np.array(top[i+1]),np.array(top[i]); R=6
-        for q in range(R):
-            t0,t1=q/R,(q+1)/R; bul=lambda t:-.05*math.sin(math.pi*t); f=lambda p,s,t:p*(1-t)+s*t+np.array([bul(t),0,0]); g.add([f(a,d,t0),f(b,c_,t0),f(b,c_,t1),f(a,d,t1)],[[0,1,2,3]],net,[(i*.165*k,t0*1.08*k),((i+1)*.165*k,t0*1.08*k),((i+1)*.165*k,t1*1.08*k),(i*.165*k,t1*1.08*k)])
-    for i in range(n-1): a,b=top[i],top[i+1]; g.add([(0,a[1],h),(0,b[1],h),b,a],[[0,1,2,3]],net,[(p[1]*k,p[0]*k) for p in [(0,a[1]),(0,b[1]),b,a]])
-    o=g.make(); 
-    q=G('goal_inner'); N=10                                                    # filet intérieur suspendu à 40 cm
-    for i in range(N):
-        for j in range(5): y0,y1=-.86+1.72*i/N,-.86+1.72*(i+1)/N; z0,z1=.01+1.05*j/5,.01+1.05*(j+1)/5; q.add([(-.40,y0,z0),(-.40,y1,z0),(-.40,y1,z1),(-.40,y0,z1)],[[0,1,2,3]],net,[(y0*k,z0*k),(y1*k,z0*k),(y1*k,z1*k),(y0*k,z1*k)])
-    return [o,q.make()]
+    g.tube([(0,-w,0),(0,-w,h-c*2),(0,-w,h-c),(0,-w+c,h),(0,-w+c*2,h),(0,w-c*2,h),(0,w-c,h),(0,w,h-c),(0,w,h-c*2),(0,w,0)],r,red,20)
+    arc=[(-math.cos(t)*.90-.02,math.sin(t)*w,.030) for t in np.linspace(-math.pi/2,math.pi/2,33)]; g.tube(arc,.030,wh,12)
+    for s_ in (-1,1): g.tube([(0,s_*w,.034),(-.035,s_*w,.034),(-.062,s_*w,.034),(-.064,s_*w,.034)],.0365,red,14)      # manchon orange au pied du poteau
+    y0,y1=-w+.03,w-.03; P=[(-.055,y0),(-.055,y1),(-.185,y1-.05),(-.185,y0+.17)]; top_=[(x,y,.010) for x,y in P]; g.add(top_,[[0,1,2,3]],wh)
+    for a,b in zip(top_,top_[1:]+top_[:1]): g.add([(a[0],a[1],0),(b[0],b[1],0),b,a],[[0,1,2,3],[3,2,1,0]],wh)
+    dp=.40; ht=h-.012; g.tube([(0,-w,ht),(-dp,-w,ht)],.010,wh,8); g.tube([(0,w,ht),(-dp,w,ht)],.010,wh,8); top=[(-dp-math.cos(t)*.25,math.sin(t)*w,ht) for t in np.linspace(-math.pi/2,math.pi/2,33)]; g.tube(top,.010,wh,8); g.tube([(0,0,ht),(-.65,0,ht)],.010,wh,8)
+    # filets : mailles 3,3 cm, UV en mètres/0.4 (texture = 12 mailles)
+    k=1/.4; rn=np.random.default_rng(5); ph=rn.random((6,3))*6.28
+    wob=lambda a,b:sum(np.sin(a*(7+4*q)+b*(5+3*q)+ph[q,0])*.5**q for q in range(4))
+    def sheet(fn,nu,nv,uvf,o=g):
+        V=[];U=[]
+        for j in range(nv+1):
+            for i in range(nu+1): u,v=i/nu,j/nv; V.append(fn(u,v)); U.append(uvf(u,v))
+        o.add(V,[[j*(nu+1)+i,j*(nu+1)+i+1,(j+1)*(nu+1)+i+1,(j+1)*(nu+1)+i] for j in range(nv) for i in range(nu)],net,U)
+    at=lambda A,u:(lambda f:np.array(A[int(f)])*(1-f+int(f))+np.array(A[min(int(f)+1,len(A)-1)])*(f-int(f)))(u*(len(A)-1))
+    # fond et côtés : tendu en haut, mou au milieu, plis verticaux
+    def back(u,v):
+        a,b=at(arc,u),at(top,u); p=a*(1-v)+b*v; n_=np.array([math.cos((u-.5)*math.pi),-math.sin((u-.5)*math.pi),0]); s_=math.sin(math.pi*v); return p+n_*(.055*s_+.016*s_*wob(u*2.4,v*.8))
+    warp=lambda u,v,a:(a*wob(u*2,v*2+1),a*wob(u*2+3,v*2))
+    sheet(back,44,12,lambda u,v:((u*2.75+warp(u,v,.007)[0])*k,(v*1.10+warp(u,v,.007)[1])*k))
+    for s_ in (-1,1):                                                                        # joues : du poteau à l'arceau
+        def cheek(u,v): x=-(.02+.38*u) if v>.5 else -(.02+.38*u); return np.array([x,s_*(w-.004+.012*math.sin(math.pi*v)*math.sin(math.pi*u)*(1+.6*wob(u,v))),.045+(ht-.045)*v])
+        sheet(cheek,6,10,lambda u,v:((u*.40+warp(u,v,.004)[0])*k,(v*1.05+warp(u+2,v,.004)[1])*k))
+    def roof(u,v): y=(u*2-1)*w; e=at(top,u); return np.array([e[0]*v,y,ht+.012-.040*math.sin(math.pi*v)*(.6+.4*abs(math.sin(u*math.pi*2)))+.006*wob(u*3,v)])
+    sheet(roof,28,6,lambda u,v:((u*1.77+warp(u,v,.006)[0])*k,v*.6*k))
+    # filet enroulé sur la barre, bord irrégulier, avec les plis qui pendent
+    ya,yb=-.66,.50
+    def wrapn(u,v): y=ya+(yb-ya)*u+.018*wob(u*3,v*2)*(abs(u-.5)>.3); a=-1.7+4.4*v; rr=r+.0065+.0045*max(0,wob(u*9,v*2))+.006*math.exp(-((u-.08)/.05)**2)+.006*math.exp(-((u-.93)/.05)**2); return np.array([math.cos(a)*rr,y,h+math.sin(a)*rr])
+    sheet(wrapn,40,12,lambda u,v:((u*1.55+warp(u,v,.03)[0])*k,v*.30*k))
+    def swag(u,v): y=ya+.02+(yb+.28-ya)*u; d=.055+.105*abs(math.sin(u*math.pi*2.5+.25))**.8*(1-.35*u); return np.array([-.012-.030*v+.012*wob(u*8,v*2),y+.02*wob(u*4,v),h-.030-d*v])
+    sheet(swag,44,4,lambda u,v:((u*1.95+warp(u,v,.03)[0])*k,v*.16*k))
+    o=g.make(True)
+    q=G('goal_inner')                                                                        # filet intérieur suspendu à 40 cm, froncé au milieu par son cordon
+    ga=lambda y,v:math.exp(-((y+.05)/.20)**2)*(.35+.65*math.sin(math.pi*v)**2)
+    def inner(u,v): y=-.86+1.72*u; f=ga(y,v); return np.array([-.40-.035*f*math.cos(y*46)-.020*math.sin(math.pi*v)*wob(u*2,v)-.030*(1-v)*math.sin(math.pi*u),y-.055*math.sin(math.pi*v)*math.copysign(f,y+.05)*(abs(y+.05)>.002),.012+(h-.02)*v])
+    sheet(inner,56,12,lambda u,v:((u*1.95+warp(u,v,.008)[0])*k,(v*1.12-.13*ga(-.86+1.72*u,v)+warp(u,v,.008)[1])*k),q)
+    cd=[inner(.471+.006*math.sin(t*9),t)+np.array([.012,0,0]) for t in np.linspace(.03,.98,18)]; q.tube(cd,.0042,wh,6)
+    return [o,q.make(True)]
 SEATS=[]
 def stand(g,cx,cy,ang,width,rows,z0=.55,depth=.82,rise=.40,aisles=2,conc=None,riser=None):
     """tribune : gradins béton, escaliers, garde-corps ; sièges placés par instance dans le moteur"""
