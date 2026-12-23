@@ -37,10 +37,24 @@ export function kitTexture(team,k,num,name,gk=false,size=S){const key=[team.id,J
   const txt=(s,x,y,f,w)=>{g.font=f;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=7;g.strokeStyle=out;g.strokeText(s,x,y,w);g.fillStyle=nc;g.fillText(s,x,y,w)};
   // plage utile torse : x .5±.33 (32 cm), y .05(col)→1(ourlet)
   crest(g,335,150,27,team);txt(String(num),180,150,'800 58px "Barlow Condensed",sans-serif');txt(team.sponsor||'ROLLTECH',256,275,'800 50px "Barlow Condensed",sans-serif',185);
-  txt((name||'').toUpperCase(),768,118,'700 42px "Barlow Condensed",sans-serif',215);txt(String(num),768,262,'800 205px "Barlow Condensed",sans-serif',230);
+  txt((name||'').toUpperCase(),768,118,'800 52px "Barlow Condensed",sans-serif',235);txt(String(num),768,262,'800 205px "Barlow Condensed",sans-serif',230);
   g.strokeStyle=out;const sc=ink(k.shorts||k.colors[1],k.colors[0],'#ffffff');g.fillStyle=sc;g.font='800 60px "Barlow Condensed",sans-serif';g.fillText(String(num),512+78,574+165);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.anisotropy=8;cache.set(key,t);if(cache.size>90){const f=cache.keys().next().value;cache.get(f).dispose();cache.delete(f)}return t}
-let FN=null;export function fabricNormal(){if(FN)return FN;const n=512,h=new Float32Array(n*n);const R=(i)=>{const x=Math.sin(i*127.1)*43758.5453;return x-Math.floor(x)};
-  // plis diagonaux doux + mailles
-  const W=Array.from({length:26},(_,i)=>({x:R(i)*n,y:R(i+50)*n,a:(R(i+90)-.5)*1.6+1.2,l:60+R(i+130)*130,w:9+R(i+170)*16,h:.5+R(i+200)}));for(const w of W){const c=Math.cos(w.a),s=Math.sin(w.a);for(let j=-w.l*1.3|0;j<w.l*1.3;j++)for(let i=-w.w*3|0;i<w.w*3;i++){const x=((w.x+c*j-s*i+Math.sin(j*.03)*8)|0)&(n-1),y=((w.y+s*j+c*i)|0)&(n-1);const v=w.h*Math.exp(-(i*i)/(w.w*w.w)-(j*j)/(w.l*w.l*.5))*1.1;if(v>h[y*n+x])h[y*n+x]=v}}
-  const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d'),I=g.createImageData(n,n);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const e=(a,b)=>h[((b+n)&(n-1))*n+((a+n)&(n-1))]*5+((a^b)&1)*.10,dx=e(x-1,y)-e(x+1,y),dy=e(x,y-1)-e(x,y+1),l=Math.hypot(dx,dy,1),o=(y*n+x)*4;I.data[o]=(dx/l*.5+.5)*255;I.data[o+1]=(dy/l*.5+.5)*255;I.data[o+2]=(1/l*.5+.5)*255;I.data[o+3]=255}g.putImageData(I,0,0);FN=new THREE.CanvasTexture(c);FN.wrapS=FN.wrapT=THREE.RepeatWrapping;FN.repeat.set(2,2);return FN}
+/** plis calés sur l'atlas des tenues (blender/cloth_normal.py) */
+let FN=null;export function fabricNormal(){if(FN)return FN;FN=new THREE.TextureLoader().load(new URL('../../assets/cloth_n.webp',import.meta.url).href);FN.flipY=false;FN.anisotropy=4;return FN}
+/** peinture du masque de gardien, en polaire autour de l'ouverture : base noire, éclats aux couleurs du club, écusson sur les joues, numéro sur le front */
+const MC=new Map();export function maskTexture(team,num,size=1024){const key=team.id+'|'+team.colors.join()+num;if(MC.has(key))return MC.get(key);const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');g.scale(size/1024,size/1024);let sd=(num||1)*7919+17;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  const[a,b]=team.colors,A=luma(a)<.05?(luma(b)<.05?'#c9ced6':b):a,B=A===a?(luma(b)<.05?'#f2f4f7':b):'#f2f4f7';const P=(r,t)=>[512+512*r*Math.cos(t),512-512*r*Math.sin(t)];
+  const G=g.createRadialGradient(512,512,140,512,512,512);G.addColorStop(0,'#1a1c22');G.addColorStop(1,'#08090c');g.fillStyle=G;g.fillRect(0,0,1024,1024);
+  const poly=(pts,f)=>{g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](...P(...p)));g.closePath();g.fillStyle=f;g.fill()};
+  // éclats qui partent du cadre vers l'arrière, symétriques
+  for(const s of[1,-1]){const T=t=>s>0?t:Math.PI-t;for(const[t0,w,r0,r1,k]of[[.98,.30,.33,.99,0],[.62,.13,.34,.90,1],[-.62,.34,.33,.93,0],[-.98,.12,.33,.86,1],[1.30,.09,.36,.80,1]]){const f=k?B:A;poly([[r0,T(t0-w*.5)],[r0,T(t0+w*.5)],[lerp(r0,r1,.55),T(t0+w*.62)],[r1,T(t0+w*.05)],[lerp(r0,r1,.60),T(t0-w*.10)]],f);poly([[lerp(r0,r1,.12),T(t0-w*.24)],[lerp(r0,r1,.5),T(t0+w*.16)],[lerp(r0,r1,.86),T(t0+w*.08)],[lerp(r0,r1,.45),T(t0-w*.02)]],'rgba(0,0,0,.28)')}
+    // aérations
+    for(const[r,t]of[[.60,1.36],[.72,1.38],[.84,1.40]]){const[x,y]=P(r,T(t));g.save();g.translate(x,y);g.rotate(s*.18);g.fillStyle='#000';g.beginPath();g.roundRect(-9,-24,18,46,9);g.fill();g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=2;g.stroke();g.restore()}
+    // écusson du club sur la joue, redressé
+    const[x,y]=P(.66,T(.06));g.save();g.translate(x,y);g.fillStyle='rgba(8,9,12,.9)';g.beginPath();g.arc(0,0,74,0,7);g.fill();g.lineWidth=6;g.strokeStyle=B;g.stroke();g.rotate(0);crest(g,0,0,45,team);g.restore()}
+  // cadre de l'ouverture et numéro
+  g.strokeStyle='#050608';g.lineWidth=26;g.beginPath();g.arc(512,512,160,0,7);g.stroke();g.strokeStyle=B;g.lineWidth=5;g.beginPath();g.arc(512,512,178,0,7);g.stroke();
+  if(num!=null){g.font='800 92px "Barlow Condensed",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=12;g.strokeStyle='#08090c';g.strokeText(String(num),512,268);g.fillStyle='#fff';g.fillText(String(num),512,268)}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.anisotropy=8;MC.set(key,t);if(MC.size>12){const f=MC.keys().next().value;MC.get(f).dispose();MC.delete(f)}return t}
+const lerp=(a,b,k)=>a+(b-a)*k;

@@ -237,6 +237,120 @@ def garment(name,H,W,v,J,arm,body,kind,sel,off,pinf,mats,tris,sleeveT=.8,frames=
     if n>tris: apply_mod(ob,'DECIMATE',ratio=tris/n)
     bind(ob,arm); print(name,len(ob.data.vertices),'v'); return ob
 
+def goalie_mask(G,hc,J,arm):
+    """coque paramétrée en polaire autour de l'axe du visage : l'anneau 0 suit le bord de l'ouverture"""
+    c0=hc+np.array([0,-.014,-.052]); A0,B0=.080,.080; n=96; PH=np.arange(n)*2*math.pi/n
+    def inside(p):
+        q=p-c0; x,y,z=q[...,0],q[...,1],q[...,2]
+        ax=.120-.026*sstep(-.03,-.155,z); ay=np.where(y<0,.146-.010*sstep(.02,.15,z),.150); az=np.where(z>0,.200,.156)
+        return (np.abs(x)/ax)**2.35+(np.abs(y)/ay)**2.2+(np.abs(z)/az)**2.6
+    def rad(d):
+        lo=np.full(d.shape[:-1],.02); hi=np.full(d.shape[:-1],.32)
+        for _ in range(34): m=(lo+hi)/2; k=inside(c0+d*m[...,None])<1; lo=np.where(k,m,lo); hi=np.where(k,hi,m)
+        return (lo+hi)/2
+    def dr(al,ph): return np.stack([np.sin(al)*np.cos(ph),-np.cos(al),np.sin(al)*np.sin(ph)],-1)
+    def surf(al,ph,o=0):
+        al,ph=np.broadcast_arrays(al,ph); d=dr(al,ph); return c0+d*(rad(d)+o)[...,None]
+    se=(np.abs(np.cos(PH)/A0)**3.2+np.abs(np.sin(PH)/B0)**3.2)**(-1/3.2)                      # ouverture : rectangle très arrondi
+    lo=np.full(n,.05); hi=np.full(n,1.4)
+    for _ in range(34):
+        m=(lo+hi)/2; d=dr(m,PH); k=rad(d)*np.sin(m)<se; lo=np.where(k,m,lo); hi=np.where(k,hi,m)
+    a0=(lo+hi)/2; a1=np.interp(np.sin(PH),[-1,-.75,-.35,0,.5,1],[1.30,1.42,1.72,1.86,2.05,2.30]); R_=22; rings=[]; uvr=[]
+    for q in range(R_):
+        t=q/(R_-1); al=a0+(a1-a0)*t; d=dr(al,PH); r=rad(d); x=d[:,0]*r; up=np.clip(np.sin(PH),0,1)
+        o=.0045*np.exp(-(t/.07)**2)                                                              # lèvre du cadre
+        o=o+.0040*np.exp(-(x/.022)**2)*up*sstep(.10,.28,t)                                          # arête centrale
+        o=o-.0040*np.exp(-((np.abs(x)-.040)/.011)**2)*up*sstep(.18,.34,t)*sstep(1,.8,t)              # gorges latérales
+        side=np.abs(np.cos(PH))**2; o=o-.0050*side*np.exp(-((t-.42)/.13)**2)+.0030*side*np.exp(-((t-.72)/.12)**2)   # joues creusées, oreilles
+        o=o+.0035*np.exp(-((t-1)/.05)**2); rings.append(c0+d*(r+o)[:,None]); uvr.append(np.stack([.5+.5*(.30+.69*t)*np.cos(PH),.5+.5*(.30+.69*t)*np.sin(PH)],1))
+    V=np.concatenate(rings); U=np.concatenate(uvr); F=[[q*n+i,q*n+(i+1)%n,(q+1)*n+(i+1)%n,(q+1)*n+i] for q in range(R_-1) for i in range(n)]
+    nn=vnormals(V,F); 
+    if ((V-c0)*nn).sum(1).mean()<0: F=flip(F)
+    W=np.zeros((len(V),len(BONES))); W[:,BONES.index('head')]=1
+    ob=make_mesh('gk_mask',V,F,uv=[U[i] for f in F for i in f],W=W,arm=arm,mats=[mat('mask',(1,1,1),.2)])
+    # épaisseur de la coque et mousse intérieure
+    inn=[c0+(r-c0)*.955 for r in rings]; L=[rings[0],c0+(rings[0]-c0)*.975]+inn[::3]+[inn[-1],rings[-1]]; VV=np.concatenate(L); FF=[[q*n+i,q*n+(i+1)%n,(q+1)*n+(i+1)%n,(q+1)*n+i] for q in range(len(L)-1) for i in range(n)]
+    if (vnormals(VV,FF)[2*n:3*n]*(VV[2*n:3*n]-c0)).sum()>0: FF=flip(FF)
+    G.add(VV,FF,(.045,.045,.05),'head')
+    # bonnet de mousse sous la coque
+    T=np.arange(48)*2*math.pi/48; fr_=np.clip(-np.sin(T),0,1); bk_=np.clip(np.sin(T),0,1); b0=-.060-.035*bk_+.128*sstep(.45,.78,fr_); r=[]; U0=np.arcsin(np.clip(b0/.146,-1,1))
+    for t in np.linspace(0,1,12): u=U0+(math.pi/2-.02-U0)*t; r.append(np.stack([np.cos(u)*np.cos(T)*.109,np.cos(u)*np.sin(T)*.131-.014,np.sin(u)*.137],1)+hc)
+    V,F=loft(r); G.add(V,F,(.03,.03,.034),'head')
+    # plaque arrière
+    ph=np.arange(40)*2*math.pi/40; back=np.array([0,1.,.10]); back/=np.linalg.norm(back); ux=np.array([1.,0,0]); uz=np.cross(ux,back)
+    def bd(a,p): return back*np.cos(a)+(ux*np.cos(p)+uz*np.sin(p))*np.sin(a)
+    rg=[]
+    for t in np.linspace(1,0.02,9):
+        d=np.array([bd(.60*t*(1-.10*abs(math.sin(q))),q) for q in ph]); rg.append(c0+d*(rad(d)+.001+.004*(1-t**6))[:,None])
+    V=np.concatenate(rg); F=[[q*40+i,q*40+(i+1)%40,(q+1)*40+(i+1)%40,(q+1)*40+i] for q in range(8) for i in range(40)]
+    V=np.concatenate([V,[rg[-1].mean(0)]]); F+=[[8*40+i,8*40+(i+1)%40,len(V)-1] for i in range(40)]
+    if (vnormals(V,F)*(V-c0)).sum()<0: F=flip(F)
+    G.add(V,F,(.05,.05,.055),'head')
+    def sweep(path,r,c,m=0,k=8,flat=1.0,up=None):
+        path=np.asarray(path); tg=np.gradient(path,axis=0); tg/=np.linalg.norm(tg,axis=1,keepdims=True); L=[]
+        for p,t in zip(path,tg):
+            o=p-c0; o=o-t*(o@t); o/=np.linalg.norm(o); b=np.cross(t,o); a=np.arange(k)*2*math.pi/k; L.append(p+np.outer(np.cos(a)*r,o)+np.outer(np.sin(a)*r*flat,b))
+        V=np.concatenate(L); F=[[q*k+i,q*k+(i+1)%k,(q+1)*k+(i+1)%k,(q+1)*k+i] for q in range(len(L)-1) for i in range(k)]
+        ctr=np.repeat(path,k,0)
+        if ((V-ctr)*vnormals(V,F)).sum()<0: F=flip(F)
+        G.add(V,F,c,'head',m)
+    # sangles entre coque et plaque
+    def strap(d0,d1):
+        P=[]
+        for t in np.linspace(0,1,9): d=d0*(1-t)+d1*t; d/=np.linalg.norm(d); P.append(c0+d*(rad(d)+.004))
+        sweep(P,.0022,(.10,.10,.11),0,8,5.0); d=d0*.5+d1*.5; d/=np.linalg.norm(d); B=c0+d*(rad(d)+.007); X=np.cross(d,[0,0,1.]); X/=np.linalg.norm(X); Vb,Fb=rbox(B,(.026,.022,.005),np.stack([X,np.cross(d,X),d],1),.3,1); G.add(Vb,Fb,(.6,.62,.65),'head',1)
+    strap(dr(2.22,math.pi/2),bd(.50,math.pi/2 if uz[2]>0 else -math.pi/2))
+    for sx in (0,math.pi):
+        for h0,h1 in ((.30,.35),(-.18,-.30)):
+            a_=np.interp(math.sin(h0),[-1,-.75,-.35,0,.5,1],[1.30,1.42,1.72,1.86,2.05,2.30])-.06; s_=1 if sx==0 else -1; d0=dr(a_,h0 if s_>0 else math.pi-h0); z=1 if uz[2]>0 else -1; strap(d0,bd(.52,z*h1 if s_>0 else math.pi-z*h1))
+    # grille « œil de chat » bombée
+    def front(x,z,o):
+        x=np.atleast_1d(np.asarray(x,float)); z=np.broadcast_to(np.asarray(z,float),x.shape); lo=np.zeros(len(x)); hi=np.full(len(x),.2)
+        for _ in range(30): m=(lo+hi)/2; k=inside(c0+np.stack([x,-m,z],1))<1; lo=np.where(k,m,lo); hi=np.where(k,hi,m)
+        return c0+np.stack([x,-(lo+hi)/2-o,z],1)
+    bul=lambda x,z:.008+.022*np.clip(1-(np.abs(x)/.09)**2.4-(np.abs(z)/.09)**2.4,0,1)
+    lim=lambda u,a,b:a*np.clip(1-np.abs(u/b)**3.2,0,1)**(1/3.2); A1,B1=A0*1.13,B0*1.12
+    CH=(.78,.80,.83); an=np.linspace(0,2*math.pi,73); q=(np.abs(np.cos(an)/A1)**3.2+np.abs(np.sin(an)/B1)**3.2)**(-1/3.2); lx,lz=q*np.cos(an),q*np.sin(an); sweep(front(lx,lz,.0075),.0032,CH,1)
+    for z in (.047,-.016,-.040,-.062): m=lim(z,A1,B1); x=np.linspace(-m,m,21); sweep(front(x,z,bul(x,z)),.0026,CH,1)
+    for x in (0,-.027,.027,-.054,.054): m=lim(x,B1,A1); z=np.linspace(-m,m if abs(x)>.04 else m,21); sweep(front(np.full(21,x),z,bul(x,z)+.0035),.0024,CH,1)
+    for ang in (.62,math.pi-.62,-.62,math.pi+.62,math.pi/2):                                         # pattes et vis
+        q=(abs(math.cos(ang)/A1)**3.2+abs(math.sin(ang)/B1)**3.2)**(-1/3.2)*1.02; p=front([q*math.cos(ang)],q*math.sin(ang),.0085)[0]; d=p-c0; d/=np.linalg.norm(d); X=np.cross(d,[0,0,1.]); X/=np.linalg.norm(X); Rm=np.stack([X,np.cross(d,X),d],1)
+        Vb,Fb=rbox(p,(.024,.015,.010),Rm,.4,2); G.add(Vb,Fb,(.10,.10,.11),'head'); Vb,Fb=cyl(p+d*.003,p+d*.0075,.0040,n=10); G.add(Vb,Fb,(.85,.86,.88),'head',1)
+    # mentonnière et protège-gorge
+    Vb,Fb=rbox(front([0],-.098,-.030)[0],(.062,.030,.034),np.eye(3),.7,3); G.add(Vb,Fb,(.05,.05,.055),'head')
+    nk=J['neck_01'][0]; m=48; T=np.arange(m)*2*math.pi/m; L=[]
+    for rx,ry,dz,fw in [(.066,.070,.075,0),(.074,.079,.070,0),(.078,.083,.035,-.003),(.080,.084,.005,-.004),(.074,.078,-.012,-.002)]: L.append(nk+np.stack([np.cos(T)*rx,np.sin(T)*ry+fw-.004,dz-.030*np.clip(-np.sin(T),0,1)**2*(dz<.05)+0*T],1))
+    V,F=loft(L[::-1],False)
+    if (vnormals(V,F)*(V-V.mean(0))*[1,1,0]).sum()<0: F=flip(F)
+    wv=np.zeros((len(V),len(BONES))); t=sstep(nk[2]-.03,nk[2]+.07,V[:,2]); wv[:,BONES.index('neck_01')]=t; wv[:,BONES.index('spine_03')]=1-t; G.add(V,F,(.045,.045,.05),wv)
+    return ob
+
+def bake_ao(groups,rays=56,dist=.30,k=.92):
+    """occlusion ambiante par sommet, en pose de repos ; multiplie la couleur de sommet"""
+    from mathutils.bvhtree import BVHTree
+    r=np.random.default_rng(3); u=r.random((rays,2)); ph=u[:,0]*2*math.pi; ct=np.sqrt(1-u[:,1]*.96); st=np.sqrt(1-ct**2); D=np.stack([st*np.cos(ph),st*np.sin(ph),ct],1); done=set()
+    for grp in groups:
+        VV=[];FF=[];o=0
+        for ob in grp:
+            co=np.empty(len(ob.data.vertices)*3,np.float32); ob.data.vertices.foreach_get('co',co); VV.append(co.reshape(-1,3)); FF+=[[i+o for i in p.vertices] for p in ob.data.polygons]; o+=len(ob.data.vertices)
+        tree=BVHTree.FromPolygons([tuple(map(float,v)) for v in np.concatenate(VV)],FF)
+        for ob,co in zip(grp,VV):
+            if ob.name in done or ob.name.startswith('hair'): continue
+            done.add(ob.name); me=ob.data; N=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get('normal',N); N=N.reshape(-1,3); a=np.where(np.abs(N[:,2:3])<.9,[[0,0,1.]],[[1.,0,0]]); X=np.cross(a,N); X/=np.linalg.norm(X,axis=1,keepdims=True)+1e-9; Y=np.cross(N,X); occ=np.zeros(len(co))
+            for i in range(len(co)):
+                p=Vector(co[i]+N[i]*.004); dd=D@np.stack([X[i],Y[i],N[i]]); s_=0
+                for d in dd:
+                    h=tree.ray_cast(p,Vector(d),dist)[3]
+                    if h is not None: s_+=1-(h/dist)**1.0
+                occ[i]=s_/rays
+            ao=np.clip(1-k*occ*1.25,.12,1); A_=[[] for _ in co]
+            for e in me.edges: x,y=e.vertices; A_[x].append(y); A_[y].append(x)
+            ao=np.array([.5*ao[i]+.5*(ao[q].mean() if q else ao[i]) for i,q in enumerate(A_)])
+            c=me.color_attributes.get('Color')
+            if c is None: c=me.color_attributes.new('Color','FLOAT_COLOR','POINT'); cc=np.ones((len(co),4),np.float32)
+            else: cc=np.empty(len(co)*4,np.float32); c.data.foreach_get('color',cc); cc=cc.reshape(-1,4)
+            cc[:,:3]*=ao[:,None]; c.data.foreach_set('color',cc.ravel()); me.color_attributes.active_color=c; print('AO',ob.name,len(co),ao.mean().round(3))
+
 def main():
     reset(); H=Human(); W=collapse_weights(H)
     vm=H.build(muscle=.72,weight=.52); J0=skeleton(H,vm)
@@ -309,24 +423,9 @@ def main():
         for q in (.15,.36): Vb,Fb=cyl(base+ax*q+R[:,1]*.0,base+ax*(q+.03),.068,n=16); G.add(Vb,Fb,(.05,.05,.05),cz)
         # protège-cuisses
         th=J[f'thigh_{s}'][0]; d=(k-th)/np.linalg.norm(k-th); c=th+d*.27+np.array([0,-.10,0]); Vb,Fb=rbox(c,(.19,.045,.30),np.eye(3),.4,3); G.add(Vb,Fb,(.06,.06,.065),f'thigh_{s}')
-    # casque + grille
-    hc=(J['head'][0]+[0,0,.09]); n=48; T=np.arange(n)*2*math.pi/n; fr_=np.clip(-np.sin(T),0,1); bk_=np.clip(np.sin(T),0,1)
-    lo=-.060-.035*bk_+.128*sstep(.45,.78,fr_)                               # bord bas : front dégagé, oreilles et nuque couvertes
-    def dome(k,dz=0):
-        U0=np.arcsin(np.clip((lo+dz)/.146,-1,1)); r=[]
-        for t in np.linspace(0,1,12): u=U0+(math.pi/2-.02-U0)*t; r.append(np.stack([np.cos(u)*np.cos(T)*.116*k,np.cos(u)*np.sin(T)*.140*k-.014,np.sin(u)*.146*k],1)+hc)
-        return r
-    V,F=loft(dome(.93)[::-1]+dome(1),False); G.add(V,F,(.035,.035,.04),'head')
-    for sx in (-1,1):
-        for q in range(3): Vb,Fb=rbox(hc+[sx*.030,-.062+.050*q,.1425-.0035*abs(q-1)],(.012,.034,.008),np.eye(3),.5,1); G.add(Vb,Fb,(.16,.16,.17),'head')
-        Vb,Fb=rbox(hc+[sx*.112,-.030,.004],(.016,.040,.040),np.eye(3),.6,2); G.add(Vb,Fb,(.30,.30,.32),'head')
-    gp=lambda ang,h:hc+np.array([math.sin(ang)*(.122-.012*sstep(-.05,-.14,h)),-math.cos(ang)*.150-.014+.012*sstep(-.07,-.14,h),h])
-    A_=np.linspace(-1.2,1.2,17); H_=np.linspace(.072,-.140,9); V=np.array([gp(a,h) for h in H_ for a in A_]); F=[[i*17+j,(i+1)*17+j,(i+1)*17+j+1,i*17+j+1] for i in range(8) for j in range(16)]; G.add(V,F,(1,1,1),'head',3)
-    def tube(path,r,c,m=0):
-        for a,b in zip(path[:-1],path[1:]): Vb,Fb=cyl(a,b,r,n=6,bev=0); G.add(Vb,Fb,c,'head',m)
-    for h,r in ((.072,.0045),(-.140,.0055)): tube([gp(a,h) for a in A_],r,(.30,.31,.33))
-    for a in (-1.2,1.2): tube([gp(a,h) for h in H_],.004,(.30,.31,.33))
-    objs.append(G.mesh('gear_gk',arm,[gear,metal,team,mat('visor',(1,1,1),.1)]))
+    # masque de gardien : coque moulée ouverte sur le visage, grille acier, plaque arrière à sangles, protège-gorge
+    hc=(J['head'][0]+[0,0,.09]); objs.append(goalie_mask(G,hc,J,arm))
+    objs.append(G.mesh('gear_gk',arm,[gear,metal,team]))
     objs.append(garment('gk_shirt',H,W,vs,J,arm,body,'shirt',isb&(torso|(armw>=.5)&(tt<1.0)),soff(.026),pin_shirt,[kit],5200,1.0,frames=18,bend=.6))
     objs.append(garment('gk_shorts',H,W,vs,J,arm,body,'shorts',isb&hips&(z>.50+LIFT),.030+.030*sstep(.95+LIFT,.6+LIFT,z),lambda c:sstep(.93+LIFT,1.0+LIFT,c[:,2]),[kit],3000,frames=14))
     print('--- arbitre / staff (chaussures, pas de patins : art. règlement)')
@@ -403,15 +502,17 @@ def main():
         grip[s]=dict(point=list(h+f*.075+n*.030),axis=list(sd),fwd=list(f),palm=list(n))
     json.dump(dict(lift=LIFT,grip=grip,variants=meta,atlas=RG),open(os.path.join(HERE,'character_meta.json'),'w'))
     bpy.data.objects.remove(body)
+    O={o.name:o for o in objs}; pick=lambda *n:[O[x] for x in n]
+    bake_ao([pick('kit_shirt','kit_shorts','kit_socks','gear_field','limbs','head_v0'),pick('gk_shirt','gk_shorts','gear_gk','gk_mask','head_v0'),pick('jacket','pants','hands','gear_shoes','head_v0')]+[pick('kit_shirt','head_'+m) for m in meta])
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(BLEND,'characters.blend'))
-    export(os.path.join(OUT,'characters.glb'),[arm]+objs,export_image_format='JPEG',export_jpeg_quality=88)
+    export(os.path.join(OUT,'characters.glb'),[arm]+objs,export_image_format='JPEG',export_jpeg_quality=90,export_vertex_color='ACTIVE')
     json.dump(meta,open(os.path.join(OUT,'heads.json'),'w'))
     # niveau de détail réduit : bancs, faible puissance
     for o in objs:
-        t=sum(len(p.vertices)-2 for p in o.data.polygons); r={'head':.16,'hair':.35,'gear':.20,'hand':.16}.get(o.name[:4],.30)
+        t=sum(len(p.vertices)-2 for p in o.data.polygons); r={'head':.32,'hair':.45,'gear':.34,'hand':.18,'gk_m':.45}.get(o.name[:4],.45)
         bpy.context.view_layer.objects.active=o; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); m=o.modifiers.new('lod','DECIMATE'); m.ratio=r; bpy.ops.object.modifier_move_to_index(modifier='lod',index=0); bpy.ops.object.modifier_apply(modifier='lod'); o.data.validate()
     for m in bpy.data.materials:
         if m.name.startswith('skin_'): [m.node_tree.nodes.remove(n) for n in list(m.node_tree.nodes) if n.type=='TEX_IMAGE']
-    export(os.path.join(OUT,'characters_lod.glb'),[arm]+objs)
+    export(os.path.join(OUT,'characters_lod.glb'),[arm]+objs,export_vertex_color='ACTIVE')
     for o in objs: print(o.name,sum(len(p.vertices)-2 for p in o.data.polygons),'tris')
 if __name__=='__main__': main()

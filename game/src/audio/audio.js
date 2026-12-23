@@ -1,13 +1,13 @@
 // Son : tout est synthétisé en temps réel (patins, balle, crosses, foule, sirène, musique), sauf les voix (paquet voice.bin).
-import {REEL} from '../data/france.js';
+import {REEL} from '../data/france.js'; import {Foley} from './foley.js';
 const BASE=new URL('../../assets/',import.meta.url).href;const rnd=(a,b)=>a+Math.random()*(b-a);
 export class GameAudio{
   constructor(){this.vol={master:.8,music:.45,sfx:.8,crowd:.7,voice:1};this.ctx=null;this.q=[];this.sub=()=>{};this.last={};this.clip=new Map();this.speaking=0}
   /** doit partir d'un geste utilisateur */
-  unlock(){if(this.ctx){if(this.ctx.state!=='running')this.ctx.resume().catch(()=>{});return}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=this.ctx=new C();const lim=c.createDynamicsCompressor();lim.threshold.value=-8;lim.ratio.value=8;lim.connect(c.destination);const g=(to=lim)=>{const n=c.createGain();n.connect(to);return n};this.out=g();this.b={music:g(this.out),sfx:g(this.out),crowd:g(this.out),voice:g(this.out)};
+  unlock(){if(this.ctx){if(this.ctx.state!=='running')this.ctx.resume().catch(()=>{});return}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=this.ctx=new C();const lim=c.createDynamicsCompressor();lim.threshold.value=-4;lim.knee.value=5;lim.ratio.value=10;lim.attack.value=.003;lim.release.value=.09;lim.connect(c.destination);const g=(to=lim)=>{const n=c.createGain();n.connect(to);return n};this.out=g();this.b={music:g(this.out),sfx:g(this.out),crowd:g(this.out),voice:g(this.out)};
     // réverbération de salle
     const L=c.sampleRate*1.9|0,ir=c.createBuffer(2,L,c.sampleRate);for(let k=0;k<2;k++){const d=ir.getChannelData(k);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,3.2)*(i<900?i/900:1)}this.rev=c.createConvolver();this.rev.buffer=ir;const rg=c.createGain();rg.gain.value=.32;this.rev.connect(rg);rg.connect(this.b.sfx);
-    const N=c.sampleRate*4,nb=this.noise=c.createBuffer(2,N,c.sampleRate);for(let k=0;k<2;k++){const d=nb.getChannelData(k);for(let i=0;i<N;i++)d[i]=Math.random()*2-1}this.setVol({});this.crowdInit();this.skateInit();if(this.comm)this.loadVoice()}
+    const N=c.sampleRate*4,nb=this.noise=c.createBuffer(2,N,c.sampleRate);for(let k=0;k<2;k++){const d=nb.getChannelData(k);for(let i=0;i<N;i++)d[i]=Math.random()*2-1}this.setVol({});this.fo=new Foley(c);this.crowdInit();this.skateInit();if(this.comm)this.loadVoice()}
   setVol(v){Object.assign(this.vol,v);if(!this.ctx)return;const t=this.ctx.currentTime;this.out.gain.setTargetAtTime(this.vol.master,t,.05);for(const k in this.b)this.b[k].gain.setTargetAtTime(this.vol[k],t,.05)}
   // ------------------------------------------------ briques
   env(g,a,d,v,t){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,v),t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)}
@@ -16,15 +16,29 @@ export class GameAudio{
   send(g,pan,rev){const p=this.ctx.createStereoPanner();p.pan.value=Math.max(-.9,Math.min(.9,pan));g.connect(p);p.connect(this.b.sfx);if(rev){const r=this.ctx.createGain();r.gain.value=rev;p.connect(r);r.connect(this.rev)}}
   thr(k,ms){const n=performance.now();if(n-(this.last[k]||0)<ms)return true;this.last[k]=n;return false}
   // ------------------------------------------------ bruitages
-  hit(kind,f=4,pan=0){const v=Math.min(1,f/18);if(v<.03||this.thr('h'+kind,45))return;if(kind==='board'){this.tn({f:150+rnd(-15,15),f2:70,v:.5*v,d:.16,pan});this.nz({f:900,q:.8,v:.45*v,d:.09,pan});this.tn({f:420,f2:300,type:'triangle',v:.12*v,d:.12,pan})}else if(kind==='floor'){this.tn({f:520+rnd(-60,60),f2:260,v:.18*v+.02,d:.035,pan,rev:.3});this.nz({f:2600,v:.12*v,d:.02,pan})}else if(kind==='post'||kind==='bar'){for(const[f0,g]of[[1240,.35],[2710,.22],[4380,.14],[690,.2]])this.tn({f:f0*rnd(.99,1.01),v:g*(.4+v),d:.9,pan,rev:1});this.nz({f:3200,v:.3,d:.03,pan})}else if(kind==='net'||kind==='netout'){this.nz({f:1700,f2:500,q:.6,v:.35*v+.1,d:.22,pan});}else if(kind==='safety')this.nz({f:900,f2:300,q:.6,v:.2,d:.25,pan});else if(kind==='stick')this.stick(v*.7,pan);else if(kind==='body')this.nz({f:420,q:.8,v:.4*v+.1,d:.07,pan})}
-  stick(p=.4,pan=0){this.nz({f:1500+900*p,q:1.4,v:.25+.55*p,d:.035+.03*p,pan});this.tn({f:760+rnd(-60,60),f2:420,type:'triangle',v:.22+.38*p,d:.06,pan});if(p>.6)this.tn({f:210,f2:110,v:.4*p,d:.10,pan})}
-  save(v=20,pan=0){this.nz({f:520,q:.7,v:.6,d:.10,pan});this.tn({f:170,f2:80,v:.55*Math.min(1,v/20),d:.12,pan})}
+  hit(kind,f=4,pan=0){const v=Math.min(1,f/18);if(!this.ctx||v<.03||this.thr('h'+kind,45))return;const F=this.fo,l=Math.pow(v,.6);
+    if(kind==='board')F.play('board',v,.10+.95*l,pan,.55,this);else if(kind==='floor')F.play('floor',.35+.6*v,.12+.75*l,pan,.30,this);
+    else if(kind==='post'||kind==='bar')F.play('post',.45+.55*v,.45+.55*l,pan,1,this,{rate:kind==='bar'?.86:1});
+    else if(kind==='net'||kind==='netout')F.play('net',.4+.6*v,(kind==='net'?.35:.18)+.65*l,pan,.5,this);else if(kind==='safety')F.play('net',.25,.35,pan,.6,this,{rate:.75});
+    else if(kind==='stick')this.stick(v*.7,pan);else if(kind==='body')F.play('body',v,.15+.55*l,pan,.4,this)}
+  /** crosse sur la balle : effleurée, passe appuyée ou frappe */
+  stick(p=.4,pan=0){if(!this.ctx)return;const F=this.fo;if(p>.8){F.play('slap',1,1.35,pan,.75,this);this.duck();this.nz({f:900,f2:2600,q:.9,v:.10,a:.05,d:.20,pan,rev:.3,t:.03})}else if(p>.5)F.play('slap',.62,.95,pan,.5,this,{rate:1.16});else if(p>.18)F.play('pass',.45+p,.62+p*.9,pan,.42,this);else F.play('tap',.45+p,.34+p*1.5,pan,.25,this)}
+  /** la salle s'efface un instant derrière une grosse frappe */
+  duck(){const g=this.b.crowd.gain,t=this.ctx.currentTime;g.setTargetAtTime(this.vol.crowd*.45,t,.01);g.setTargetAtTime(this.vol.crowd,t+.16,.18)}
+  /** réception : plus la passe est appuyée, plus l'amorti s'entend */
+  trap(v=8,pan=0){if(!this.ctx||this.thr('trap',70))return;const k=Math.min(1,v/16);this.fo.play('trap',.45+.5*k,.42+.60*k,pan,.32,this)}
+  /** conduite de balle : petits « toc » alternés */
+  dribble(v,pan){if(!this.ctx||this.thr('drib',110))return;this.fo.play('tap',.34+.25*v,.20+.20*v,pan,.18,this,{rate:(this.dk=!this.dk)?1.05:.93})}
+  save(v=20,pan=0){if(!this.ctx)return;const k=Math.min(1,v/24);this.fo.play('pad',.4+.6*k,.45+.6*k,pan,.5,this)}
   whistle(long,t=0){if(!this.ctx)return;const c=this.ctx,T=c.currentTime+t,d=long?.85:.28;for(const f of[2780,2960]){const o=c.createOscillator(),l=c.createOscillator(),lg=c.createGain(),g=c.createGain();o.type='square';o.frequency.value=f;l.frequency.value=37;lg.gain.value=70;l.connect(lg);lg.connect(o.frequency);const F=c.createBiquadFilter();F.type='bandpass';F.frequency.value=2900;F.Q.value=5;g.gain.setValueAtTime(0,T);g.gain.linearRampToValueAtTime(.11,T+.015);g.gain.setValueAtTime(.11,T+d-.05);g.gain.linearRampToValueAtTime(0,T+d);o.connect(F);F.connect(g);this.send(g,.1,1);o.start(T);l.start(T);o.stop(T+d+.1);l.stop(T+d+.1)}}
   horn(){if(!this.ctx)return;const c=this.ctx,T=c.currentTime;for(const f of[185,233,277]){const o=c.createOscillator();o.type='sawtooth';o.frequency.value=f;const F=c.createBiquadFilter();F.type='lowpass';F.frequency.value=1500;const g=c.createGain();g.gain.setValueAtTime(0,T);g.gain.linearRampToValueAtTime(.12,T+.04);g.gain.setValueAtTime(.12,T+1.5);g.gain.linearRampToValueAtTime(0,T+1.75);o.connect(F);F.connect(g);this.send(g,0,1);o.start(T);o.stop(T+1.9)}}
   scrape(p=1,pan=0){if(this.thr('scr',220))return;this.nz({f:2300,f2:900,q:1.1,v:.20*p,a:.02,d:.28,pan})}
   ui(k='move'){if(!this.ctx)return;if(k==='move')this.tn({f:640,f2:720,type:'triangle',v:.07,d:.04,rev:0});else if(k==='ok'){this.tn({f:520,type:'triangle',v:.12,d:.06,rev:.1});this.tn({f:780,type:'triangle',v:.12,d:.12,rev:.2,t:.05})}else if(k==='back')this.tn({f:480,f2:320,type:'triangle',v:.1,d:.09,rev:.1});else if(k==='no')this.tn({f:180,type:'square',v:.05,d:.14,rev:0});else if(k==='win')[523,659,784,1047].forEach((f,i)=>this.tn({f,type:'triangle',v:.14,d:.3,rev:.5,t:i*.09}))}
   // ------------------------------------------------ roulement des patins (continu)
-  skateInit(){const c=this.ctx,s=c.createBufferSource();s.buffer=this.noise;s.loop=true;const F=this.skF=c.createBiquadFilter();F.type='bandpass';F.frequency.value=500;F.Q.value=.7;const g=this.skG=c.createGain();g.gain.value=0;s.connect(F);F.connect(g);g.connect(this.b.sfx);s.start()}
+  skateInit(){const c=this.ctx,s=c.createBufferSource();s.buffer=this.noise;s.loop=true;const F=this.skF=c.createBiquadFilter();F.type='bandpass';F.frequency.value=500;F.Q.value=.7;const g=this.skG=c.createGain();g.gain.value=0;s.connect(F);F.connect(g);g.connect(this.b.sfx);s.start();
+    // balle qui roule sur le parquet
+    const s2=c.createBufferSource();s2.buffer=this.noise;s2.loop=true;const f2=this.roF=c.createBiquadFilter();f2.type='bandpass';f2.frequency.value=260;f2.Q.value=1.6;const g2=this.roG=c.createGain();g2.gain.value=0;s2.connect(f2);f2.connect(g2);g2.connect(this.b.sfx);s2.start(0,1.3)}
+  roll(v){if(!this.ctx)return;const t=this.ctx.currentTime;this.roG.gain.setTargetAtTime(Math.min(.13,v*.010),t,.04);this.roF.frequency.setTargetAtTime(170+v*26,t,.05)}
   skates(spd,near){if(!this.ctx)return;const t=this.ctx.currentTime;this.skG.gain.setTargetAtTime(Math.min(.085,spd*.009)*near,t,.12);this.skF.frequency.setTargetAtTime(330+spd*55,t,.15)}
   push(sp,pan){if(this.thr('push',95))return;this.nz({f:750+sp*60,f2:420,q:.9,v:.035+.012*sp,a:.03,d:.11,pan,rev:.25})}
   // ------------------------------------------------ foule
