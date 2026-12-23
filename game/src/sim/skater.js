@@ -22,13 +22,13 @@ export class Skater{
     // démarrage : coup d'accélérateur au moment où l'on lance le sprint
     if(this.human){this.bCd=(this.bCd||0)-dt;if(w.sprint&&!this.spr0&&this.bCd<=0&&this.stam>.25){this.burst=.55;this.bCd=2;this.stam-=.025}this.spr0=w.sprint;if(this.burst>0)this.burst-=dt}else this.burst=0;
     const hu=this.human?1:0; // joueur tenu au doigt : départs, arrêts et virages plus francs
-    const amax=((4.2+3.8*agi)*(1-.55*Math.min(1,s/(vm*1.08)))+1.2)*(1+.55*hu)*(this.burst>0?1.4:1), bmax=w.brake?12:m<.05?(hu?8.5:3.2):8.5+2*agi+4*hu, gmax=(9.5+4.5*agi)*(hasBall?.93:1)*(1+.45*hu);
+    const amax=((4.2+3.8*agi)*(1-.55*Math.min(1,s/(vm*1.08)))+1.2)*(1+.8*hu)*(this.burst>0?1.4:1), bmax=w.brake?12:m<.05?(hu?8.5:3.2):8.5+2*agi+6.5*hu, gmax=(9.5+4.5*agi)*(hasBall?.93:1)*(1+.65*hu);
     al=clamp(al,-bmax*dt,amax*dt); const l=hyp(lx,lz),lk=l>0?Math.min(1,gmax*dt/l):0; this.vx+=ux*al+lx*lk;this.vz+=uz*al+lz*lk;
     const latA=(lx*lk*Math.cos(this.h)-lz*lk*Math.sin(this.h))/dt; this.lean+=(clamp(latA/11,-1,1)-this.lean)*Math.min(1,7*dt);
     this.braking=w.brake&&s>2.2||(s>3&&(wx*ux+wz*uz)<-.35);
     let th=w.face; if(th==null&&s>.5)th=Math.atan2(this.vx,this.vz); if(th==null&&m>.05)th=Math.atan2(wx,wz); if(m>.3&&w.face==null)th=Math.atan2(this.vx*.55+wx*s*.45+wx*.4,this.vz*.55+wz*s*.45+wz*.4);
     if(this.spin){const S=this.spin,h=Math.min(dt,S.T-S.t);this.h=wrap(this.h+S.d*2*Math.PI/S.T*h);S.t+=dt;if(S.t>=S.T)this.spin=null}
-    else if(th!=null&&!(this.act&&this.act.lock)){const rate=(8.5+3*agi)*(1+.3*hu)*(1-.35*Math.min(1,s/8));this.h=wrap(this.h+clamp(wrap(th-this.h)*9,-rate,rate)*dt)}
+    else if(th!=null&&!(this.act&&this.act.lock)){const rate=(8.5+3*agi)*(1+.5*hu)*(1-.35*Math.min(1,s/8));this.h=wrap(this.h+clamp(wrap(th-this.h)*9,-rate,rate)*dt)}
     const run=w.sprint&&s>vm*.55; this.stam=clamp(this.stam+(run?-.020*(1.35-this.a.end*.008):.0075)*dt,0.05,1);
     this.integrate(dt)}
   integrate(dt){this.x+=this.vx*dt;this.z+=this.vz*dt;this.phase+=dt*(.35+this.speed()*.115);this.bound()}

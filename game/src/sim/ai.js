@@ -87,8 +87,10 @@ export class Brain{
   assign(chaser){const m=this.m,t=this.t,o=t.opp,gx=-GOAL.X*t.dir,own=m.owner,ds=t.on.filter(p=>!p.gk&&!p.chg&&p!==chaser&&p.fallT<=0&&!(p.human&&!(own&&hyp(p.x-own.x,p.z-own.z)<2.6))),th=o.on.filter(q=>!q.gk).sort((a,b)=>hyp(a.x-gx,a.z)-hyp(b.x-gx,b.z));for(const p of ds)p.mark=null;const free=new Set(ds);
     // un défenseur par attaquant, au moindre trajet, côté but ; on garde son joueur tant que l'échange n'apporte rien
     const T=th.slice(0,Math.max(ds.length,own&&own.team===o?1:0));if(own&&own.team===o&&!own.gk&&!T.includes(own))T[T.length-1]=own;const R=match(ds,T.length,(p,j)=>{const q=T[j],dx=gx-q.x,l=hyp(dx,q.z)||1,k=Math.min(1.2,l*.3),d=hyp(p.x-q.x-dx/l*k,p.z-q.z+q.z/l*k);return d*(q===own?1.5:1)+(q===own&&l<9&&((p.x-q.x)*dx-(p.z-q.z)*q.z)/l<-.2?2.2*t.diff.press:0)-(p.lastMark===q?1.5:0)});
+    this.wall=null;if(own&&own.team===o&&!own.gk){const l=hyp(gx-own.x,own.z);if(l<10.5){let open=true,b=null,bd=99;for(const p of t.on){if(p.gk||p.fallT>0)continue;const[s,k]=segDist(p.x,p.z,own.x,own.z,gx,0);if(s<.75&&k>.04)open=false}if(open){const e=Math.min(l*.5,2.6),x=own.x+(gx-own.x)/l*e,z=own.z-own.z/l*e;for(const p of ds){const d=hyp(p.x-x,p.z-z);if(d<bd){bd=d;b=p}}if(b)this.wall={p:b,x:x+own.vx*.2,z:z+own.vz*.2}}}}
     let i=0;ds.forEach((p,n)=>{const q=R[n]>=0?T[R[n]]:null;p.press=!!q&&q===own;p.mark=q;if(q)p.lastMark=q;else p.zoneI=i++})}
   defend(p,dt,D){const m=this.m,t=this.t,b=m.ball,gx=-GOAL.X*t.dir,q=p.mark,f=Math.atan2(b.x-p.x,b.z-p.z);
+    if(this.wall&&this.wall.p===p&&!p.press){go(p,this.wall.x,this.wall.z,{sprint:true,face:hyp(p.x-this.wall.x,p.z-this.wall.z)<2?f:null});if(hyp(b.x-p.x,b.z-p.z)<1.5&&!p.act&&p.cool<=0&&m.rand()<dt*1.6*D.poke)m.poke(p);return}
     if(q&&p.press){const dx=gx-q.x,dz=-q.z*.85,l=hyp(dx,dz)||1,u=q.x*-t.dir,high=clamp((u+17)/20,0,1);        // u : profondeur vers notre but
       let gap=lerp(1.05,3.4,clamp((1-this.press)*(1-high)*1.4,0,1));if(u>5)gap=1.0;const lead=.28;const tx=q.x+q.vx*lead+dx/l*gap,tz=q.z+q.vz*lead+dz/l*gap,d=hyp(q.x-p.x,q.z-p.z);
       go(p,tx,tz,{sprint:d>3.2,face:d<4?Math.atan2(q.x-p.x,q.z-p.z):null});const bd=hyp(b.x-p.x,b.z-p.z);
@@ -105,6 +107,8 @@ export function goalie(m,p,dt){const t=p.team,b=m.ball,gx=-GOAL.X*t.dir,out=t.di
   const d=hyp(b.x-gx,b.z),own=m.owner,one=m.exec&&m.exec.team!==t;
   // balle libre toute proche : dégage
   if(!own&&!s&&d<2.6&&b.y<.4&&b.speed()<7&&(b.x-gx)*out>-.2){let e=9;for(const o of t.opp.on)e=Math.min(e,hyp(o.x-b.x,o.z-b.z));const me=hyp(b.x-p.x,b.z-p.z);if(me<.95&&p.cool<=0){m.gkClear(p);return}if(me<e-.1){go(p,b.x,b.z,{face:Math.atan2(b.x-p.x,b.z-p.z)});return}}
+  // porteur adverse à portée de crosse : le gardien couvre la balle, sauf si on l'a vraiment décalé
+  if(own&&own.team!==t&&!own.act&&!m.exec){const bx=b.x-p.x,bz=b.z-p.z,fr=bx*out;if(fr>-.25&&fr<1.05&&Math.abs(bz)<.72&&p.cool<=0){const k=(own.skillT>0?2.2:6.5)*(.6+.5*q)*D.gk*(1.15-Math.abs(bz)*.7);if(m.rand()<k*dt){m.smother(p,own);return}}}
   if(own===p){p.holdT=(p.holdT||0)+dt;p.want.x=p.want.z=0;if(p.holdT>.55){p.holdT=0;const pa=bestPass(m,p,t,t.opp,{v:12});if(pa&&pa.safe>.35)m.aiPass(p,pa);else m.gkClear(p)}return}
   const depth=one?clamp(1.55-(5-d)*.12,.5,1.35):clamp(.32+(d-3)*.075,.28,.95)*(.7+a.pla*.004);let vx=b.x-gx,vz=b.z;const beh=vx*out<.4;const l=hyp(vx,vz)||1;let tx=gx+out*(beh?.22:.12+depth*Math.max(.25,vx*out/l)),tz=beh?Math.sign(b.z)*.62:clamp(vz/l*(depth+.42)*1.05,-.78,.78);
   const f=Math.atan2(b.x-p.x,b.z-p.z),fh=beh?Math.atan2(out,Math.sign(b.z)*.9):f;const dx=tx-p.x,dz=tz-p.z,dd=hyp(dx,dz);const k=clamp(dd/.35,0,1)*(one&&m.exec.plan==='dribble'?.95:.62);p.want.x=dx/(dd||1)*k;p.want.z=dz/(dd||1)*k;p.want.face=fh}
