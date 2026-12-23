@@ -18,7 +18,9 @@ export const NAMES={FRA:['Marchand Leroux Garnier Petitjean Blanchet Faure Rouss
  GER:['Hages Becker Rath Nusch Wegener Paczia Riedel Strieder Behrendt Kessler Brandt Möller Keller Vogt Zimmer Lang'.split(' '),'Lukas Jan Moritz Fabian Niklas Yannick Milan Kay Max Felix'.split(' ')],
  GEN:['Costa Santos Lima Ramos Vega Torres Soto Díaz Rojas Vargas Mendes Neto Domingos Payero Muller Weber Baker Hill Walsh Carter Reed Moser Huber Frei'.split(' '),'Leo Daniel Martin Sam Alex Nico Ben David Oscar Ivan Adam Noah'.split(' ')]};
 const POOL={fr1:'FRA',fr2:'FRA'},NAT={ARG:'ARG',ESP:'ESP',POR:'POR',ITA:'ITA',FRA:'FRA',GER:'GER',SUI:'GER',AUT:'GER',AND:'ESP',CHI:'ARG',COL:'ARG',ANG:'POR',MOZ:'POR',BRA:'POR'};
-export const POSN={G:'Gardien',D:'Défenseur',M:'Meneur',L:'Ailier',A:'Pivot'};
+/** postes affichés : gardien, défenseur, milieu, attaquant. L et A sont deux profils d'attaquant (vif, buteur) */
+export const POSN={G:'Gardien',D:'Défenseur',M:'Milieu',L:'Attaquant',A:'Attaquant'};
+export const POSF=[['G','Gardien'],['D','Défenseur'],['M','Milieu'],['A','Attaquant']];
 export const ATTR={vit:'Vitesse',acc:'Accélération',tir:'Tir',pas:'Passe',dri:'Dribble',def:'Défense',phy:'Physique',end:'Endurance',ref:'Réflexes',pla:'Placement'};
 const BIAS={G:{vit:-14,acc:-8,tir:-28,pas:-10,dri:-22,def:-6,phy:3,end:0,ref:4,pla:4},D:{vit:-2,acc:-2,tir:-4,pas:1,dri:-5,def:9,phy:6,end:1,ref:-45,pla:4},M:{vit:0,acc:1,tir:0,pas:8,dri:4,def:-2,phy:-4,end:2,ref:-45,pla:5},L:{vit:6,acc:6,tir:1,pas:0,dri:6,def:-7,phy:-4,end:1,ref:-45,pla:-2},A:{vit:-1,acc:0,tir:9,pas:-3,dri:2,def:-7,phy:6,end:-1,ref:-45,pla:1}};
 const W={G:{ref:.42,pla:.30,pas:.08,phy:.08,acc:.12},D:{def:.32,pla:.14,phy:.14,pas:.14,vit:.12,acc:.06,dri:.08},M:{pas:.28,dri:.20,vit:.12,acc:.10,tir:.14,pla:.10,def:.06},L:{vit:.20,acc:.16,dri:.24,tir:.18,pas:.12,def:.10},A:{tir:.34,dri:.16,phy:.14,acc:.10,vit:.10,pas:.10,def:.06}};
