@@ -7,6 +7,8 @@ export const PACKS={
  bronze:{n:'Paquet Bronze',price:500,cards:4,odds:{bronze:80,argent:18,or:2},hot:1},
  argent:{n:'Paquet Argent',price:1500,cards:4,odds:{bronze:25,argent:65,or:10},hot:3,sure:'argent'},
  or:{n:'Paquet Or',price:4500,cards:5,odds:{bronze:0,argent:62,or:38},hot:6,sure:'or'}};
+/** boutique masquée pour la première sortie (jeu gratuit). true : l'afficher, et rebrancher le paiement (docs/MOBILE.md). Les gains en jouant ne changent pas */
+export const SHOP=false;
 /** boutique de pièces : identifiants à créer à l'identique dans App Store Connect et la Play Console (achats « consommables »). eur : prix conseillé, le vrai prix vient du store */
 export const OFFERS=[
  {id:'fr.rinkpro.pieces5000',n:'Poignée de pièces',coins:5000,eur:1.99},

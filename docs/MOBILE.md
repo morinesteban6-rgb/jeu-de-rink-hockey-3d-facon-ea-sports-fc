@@ -21,10 +21,14 @@ Identifiant actuel : `fr.rinkpro.mobile`. **Il devient définitif à la premièr
 - [ ] Vérifier que le nom « Rink Pro 27 » est libre (marques et stores).
 - [ ] **Voix** : voir ci-dessous.
 - [ ] Mettre en ligne la politique de confidentialité (`store/textes/confidentialite.md`) après avoir rempli le contact.
-- [ ] Questionnaire d'âge : sport, contacts légers, aucune publicité, aucune donnée collectée. **Déclarer les achats intégrés et les objets aléatoires payants** (paquets achetables avec des pièces vendues) : PEGI 16 par défaut depuis juin 2026.
+- [ ] Questionnaire d'âge : sport, contacts légers, aucune publicité, aucune donnée collectée. Paquets aléatoires gagnés uniquement en jouant, sans argent. **Quand la boutique sera activée**, déclarer les achats intégrés et les objets aléatoires payants : PEGI 16 par défaut depuis juin 2026.
 - [ ] Boutique : voir ci-dessous.
 
+### Retirer un club ou un joueur
+`node tools/retirer.mjs club "Nom du club"` ou `joueur "Prénom Nom"` montre ce qui changerait ; ajouter `--ok` pour l'appliquer. Noms et logo sont remplacés par des inventés, les parties en cours sont corrigées à l'ouverture. Ensuite : tests, mise à jour en ligne et envoi aux stores. Adresse de contact affichée dans Options : `CONTACT` dans `game/src/data/retraits.js`.
+
 ### Boutique de pièces
+**Masquée pour la première sortie.** Pour l'activer : `SHOP=true` dans `game/src/modes/dream.js`, `npm install @capgo/native-purchases@^9.0.1`, dans `mobile/main.js` importer `shop` depuis `./shop.js` et l'ajouter à `window.native`, puis `npm run mobile`. Les gains en jouant restent les mêmes.
 Offres : `OFFERS` dans `game/src/modes/dream.js`. Paiement : `@capgo/native-purchases`, branché dans `mobile/main.js` (`native.shop`). Sur la page web, la boutique est un essai sans argent.
 1. Apple : signer l'accord « Paid Apps », remplir banque et impôts. Google : créer le profil de paiement.
 2. Créer quatre produits **consommables** (Apple) ou **ponctuels** (Google) avec exactement les identifiants de `OFFERS`, puis fixer les prix. Sur Google, un premier envoi en test interne est nécessaire avant que les produits répondent. Dans Xcode, ajouter la capacité « In-App Purchase ».

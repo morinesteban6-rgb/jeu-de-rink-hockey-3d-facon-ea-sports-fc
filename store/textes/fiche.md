@@ -21,4 +21,4 @@ Le rink hockey a son jeu : patins quad, balle, piste 40 x 20 et règles officiel
 - Équipe de rêve : cartes, paquets, divisions, marché et défis
 - Écran tactile ou manette
 
-Sans publicité, jouable sans connexion. Achats intégrés facultatifs : pièces du jeu, utilisables pour des paquets au contenu aléatoire (chances affichées) ou sur le marché. Clubs, joueurs et marques sont fictifs.
+Sans publicité, jouable sans connexion. Sans achat. Clubs, joueurs et marques sont fictifs.
