@@ -156,18 +156,22 @@ def lathe(prof,n=36):
 def props():
     reset(); objs=[]; M=lambda n:mat(n)
     # crosse : manche + lame courbe bois ; repère os « stick » : Y manche (haut->bas), Z pointe de lame
-    wood=mat('stick_wood',(.62,.42,.22),.42); tape=mat('stick_tape',(.05,.05,.055),.8); paint=mat('stick_paint',(1,1,1),.35)
+    # section plate en bois (manche 3,3 cm, lame 5 cm), grande lame arrondie ; UV : u le long de la crosse, une demi-image par face
+    wood=mat('stick_wood',(.80,.60,.38),.42)
     def stick(name,gk=False):
-        g=G(name); w,d=.0125,.0165; nr=12; an=np.arange(nr)*2*math.pi/nr; sg=lambda q:np.sign(q)*np.abs(q)**.6
-        P=[(y,0) for y in np.linspace(0,.80,9)]; R_=.105                         # courbe de lame
-        for a in np.linspace(0,1.72,15)[1:]: P.append((.80+R_*math.sin(a)*1.25,R_*(1-math.cos(a))*1.45))
-        P=np.array(P); T=np.gradient(P,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True); rings=[]
+        g=G(name); w=.0110; nr=16; an=(np.arange(nr)+.5)*2*math.pi/nr; sg=lambda q:np.sign(q)*np.abs(q)**.45; Y0,R_=.775,.160
+        P=[(y,0) for y in np.linspace(0,Y0,10)]+[(Y0+R_*math.sin(a),R_*(1-math.cos(a))) for a in np.linspace(0,1.74,19)[1:]]
+        P=np.array(P); T=np.gradient(P,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True); S=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]); S/=S[-1]; rings=[]; big=.034 if gk else .025
         for i,(p,t) in enumerate(zip(P,T)):
-            k=max(0,(i-9)/14); hh=d+(.012 if not gk else .022)*math.sin(min(1,k*1.4)*math.pi/2) if i>8 else d; ww=w*(1-.25*k); nrm=np.array([-t[1],t[0]])
-            rings.append(np.stack([ww*sg(np.cos(an)),p[0]+nrm[0]*hh*sg(np.sin(an)),p[1]+nrm[1]*hh*sg(np.sin(an))],1))
-        V,F=loft(rings); 
-        for i,f in enumerate(F):
-            y=V[f][:,1].mean(); z=V[f][:,2].mean(); m=tape if y<.24 or (z>.03 and y>.84) else paint if .34<y<.66 else wood; g.add(V[f],[list(range(len(f)))],m)
+            k=min(1,max(0,(p[0]-.55)/(Y0-.55))) if i<10 else 1; k=k*k*(3-2*k); hh=.0150+.0015*min(1,p[0]/.5)+(big-.0165)*k; n_=np.array([-t[1],t[0]]); c=1-.16*max(0,(i-25)/2)
+            rings.append(np.stack([w*(1-.12*k)*sg(np.cos(an)),p[0]+n_[0]*hh*c*sg(np.sin(an)),p[1]+n_[1]*hh*c*sg(np.sin(an))],1))
+        V,F=loft(rings); vv=np.sign(np.sin(an))*np.abs(np.sin(an))**.45
+        for f in F:
+            f=list(f); X=V[f][:,0].mean(); side=X>0; uv=[]
+            for q in f:
+                r,j=divmod(q,nr) if q<nr*len(P) else (0 if V[q][1]<.4 else len(P)-1,0); v=.5+.42*(vv[j] if q<nr*len(P) else 0); u=S[r]
+                uv.append((u,.5+.5*v) if side else (1-u,.5*v))
+            g.add(V[f],[list(range(len(f)))],wood,uv)
         o=g.make(); apply_weld(o); return o
     objs+= [stick('stick'),stick('stick_gk',True)]
     b=bpy.ops.mesh.primitive_uv_sphere_add(segments=28,ring_count=16,radius=.036); o=bpy.context.object; o.name='ball'; o.data.materials.append(mat('ball',(.02,.02,.022),.5)); [setattr(p,'use_smooth',True) for p in o.data.polygons]; objs.append(o)
