@@ -51,7 +51,7 @@ export class Brain{
     if(wantShot||late>.75&&u>5){m.aiShoot(p,g);return}
     if(pa&&ps>drib&&pa.safe>.22&&(p.hold>.35||pres>.5)){m.aiPass(p,pa);return}
     p.plan=bd?{x:bd[0],z:bd[1]}:{x:dir,z:0};p.lastA=bd?bd[3]:null;p.plan.sprint=bd&&bd[2]>.75&&u<9;p.shield=nd<1.7;p.pressBy=ne;
-    if(ne&&nd<1.9&&nd>.8&&m.rand()<.16+.002*p.a.dri&&p.cool<=0)m.skill(p,(m.rand()<.5?-1:1));this.drive(p)}
+    if(ne&&nd<1.9&&nd>.8&&m.rand()<.16+.002*p.a.dri&&p.cool<=0){const g=m.rand(),d=p.a.dri;m.skill(p,m.rand()<.5?-1:1,g<.7||d<70?'feinte':g<.88||d<78?'rateau':'pivot')}this.drive(p)}
   drive(p){p.want.x=p.plan.x;p.want.z=p.plan.z;p.want.sprint=!!p.plan.sprint;p.want.face=null;if(p.pressBy&&p.shield)p.sideWish=this.m.sideAway(p,p.pressBy)}
   // --------------------------------------------------------------- sans ballon, attaque
   support(p,dt){const m=this.m,t=this.t,o=t.opp,dir=t.dir,b=m.ball,own=m.owner;p.think-=dt;p.cutT=(p.cutT||0)-dt;if(p.think<=0||!p.tgt){p.think=.35+.35*m.rand();

@@ -11,20 +11,24 @@ export class Skater{
   speed(){return hyp(this.vx,this.vz)}
   vmax(ball){const a=this.a;let v=5.5+a.vit*.0165; if(this.want.sprint&&this.stam>.08)v*=this.has('vit')?1.29:1.24; if(ball)v*=.90+.0008*a.dri; return v*(.84+.16*this.stam)*this.speedK}
   /** point de contrôle de la balle devant la lame */
-  ballPoint(out){const f=this.fwd(),r=this.right(),s=this.side,sp=Math.min(1,this.speed()/7),reach=.74+.10*sp,lat=-.02-s*.26*(1+.6*(this.wide||0));out.x=this.x+f[0]*reach+r[0]*lat;out.z=this.z+f[1]*reach+r[1]*lat;return out}
+  ballPoint(out){const f=this.fwd(),r=this.right(),s=this.side,sp=Math.min(1,this.speed()/7),dr=this.dragT>0?Math.sin(Math.PI*Math.min(1,this.dragT/.36)):0,reach=(.74+.10*sp)*(1-.5*dr),lat=(-.02-s*.26*(1+.6*(this.wide||0)))*(1+.35*dr);out.x=this.x+f[0]*reach+r[0]*lat;out.z=this.z+f[1]*reach+r[1]*lat;return out}
   move(dt,hasBall){
     if(this.fallT>0){this.fallT-=dt;const k=Math.exp(-2.2*dt);this.vx*=k;this.vz*=k;this.integrate(dt);return}
+    if(this.dragT>0)this.dragT-=dt;
     const w=this.want,vm=this.vmax(hasBall)*(this.stun>0?.45:1);let m=hyp(w.x,w.z);const wx=m>1?w.x/m:w.x,wz=m>1?w.z/m:w.z;m=Math.min(m,1);
     const back=w.face!=null&&m>.05&&Math.cos(wrap(Math.atan2(wx,wz)-this.h))<-.25, side=w.face!=null; const lim=vm*(back?.74:side?.86:1);
     const s=this.speed(),dx=wx*lim-this.vx,dz=wz*lim-this.vz; let ux=wx,uz=wz; if(s>.4){ux=this.vx/s;uz=this.vz/s}else if(m>.01){ux=wx/m;uz=wz/m}
     let al=dx*ux+dz*uz,lx=dx-al*ux,lz=dz-al*uz; const agi=this.a.acc*.01;
+    // démarrage : coup d'accélérateur au moment où l'on lance le sprint
+    if(this.human){this.bCd=(this.bCd||0)-dt;if(w.sprint&&!this.spr0&&this.bCd<=0&&this.stam>.25){this.burst=.55;this.bCd=2;this.stam-=.025}this.spr0=w.sprint;if(this.burst>0)this.burst-=dt}else this.burst=0;
     const hu=this.human?1:0; // joueur tenu au doigt : départs, arrêts et virages plus francs
-    const amax=((4.2+3.8*agi)*(1-.55*Math.min(1,s/(vm*1.08)))+1.2)*(1+.55*hu), bmax=w.brake?12:m<.05?(hu?8.5:3.2):8.5+2*agi+4*hu, gmax=(9.5+4.5*agi)*(hasBall?.93:1)*(1+.45*hu);
+    const amax=((4.2+3.8*agi)*(1-.55*Math.min(1,s/(vm*1.08)))+1.2)*(1+.55*hu)*(this.burst>0?1.4:1), bmax=w.brake?12:m<.05?(hu?8.5:3.2):8.5+2*agi+4*hu, gmax=(9.5+4.5*agi)*(hasBall?.93:1)*(1+.45*hu);
     al=clamp(al,-bmax*dt,amax*dt); const l=hyp(lx,lz),lk=l>0?Math.min(1,gmax*dt/l):0; this.vx+=ux*al+lx*lk;this.vz+=uz*al+lz*lk;
     const latA=(lx*lk*Math.cos(this.h)-lz*lk*Math.sin(this.h))/dt; this.lean+=(clamp(latA/11,-1,1)-this.lean)*Math.min(1,7*dt);
     this.braking=w.brake&&s>2.2||(s>3&&(wx*ux+wz*uz)<-.35);
     let th=w.face; if(th==null&&s>.5)th=Math.atan2(this.vx,this.vz); if(th==null&&m>.05)th=Math.atan2(wx,wz); if(m>.3&&w.face==null)th=Math.atan2(this.vx*.55+wx*s*.45+wx*.4,this.vz*.55+wz*s*.45+wz*.4);
-    if(th!=null&&!(this.act&&this.act.lock)){const rate=(8.5+3*agi)*(1+.3*hu)*(1-.35*Math.min(1,s/8));this.h=wrap(this.h+clamp(wrap(th-this.h)*9,-rate,rate)*dt)}
+    if(this.spin){const S=this.spin,h=Math.min(dt,S.T-S.t);this.h=wrap(this.h+S.d*2*Math.PI/S.T*h);S.t+=dt;if(S.t>=S.T)this.spin=null}
+    else if(th!=null&&!(this.act&&this.act.lock)){const rate=(8.5+3*agi)*(1+.3*hu)*(1-.35*Math.min(1,s/8));this.h=wrap(this.h+clamp(wrap(th-this.h)*9,-rate,rate)*dt)}
     const run=w.sprint&&s>vm*.55; this.stam=clamp(this.stam+(run?-.020*(1.35-this.a.end*.008):.0075)*dt,0.05,1);
     this.integrate(dt)}
   integrate(dt){this.x+=this.vx*dt;this.z+=this.vz*dt;this.phase+=dt*(.35+this.speed()*.115);this.bound()}
