@@ -111,7 +111,7 @@ export class Match{
   // ================================================================= boucle
   update(dt){this.t+=dt;this._allT=-1;for(const p of this.all){if(p.cool>0)p.cool-=dt;if(p.touchCool>0)p.touchCool-=dt;if(p.stun>0)p.stun-=dt;if(p.skillT>0)p.skillT-=dt;if(p.act){const a=p.act;a.t+=dt;if(!a.done&&a.t>=a.ev){a.done=true;a.run()}if(p.act===a&&a.t>=a.dur)p.act=null}}
     const S=this.state;if(S==='intro'||S==='end'||S==='half')return; if(this.stT>-9)this.stT-=dt;
-    if(S==='goal'){for(const p of this.all){p.want.sprint=false;p.want.face=null;if(p.celeb){const c=p.celeb;c.t+=dt;p.want.x=c.x*(c.t<2.4?.62:.25);p.want.z=c.z*(c.t<2.4?.62:.25)}else{p.want.x*=.96;p.want.z*=.96}p.move(dt,false)}this.ballStep(dt);if(this.stT<=0)this.afterGoal();return}
+    if(S==='goal'){for(const p of this.all){p.want.sprint=false;p.want.face=null;if(p.celeb){const c=p.celeb;c.t+=dt;/* il s'arrête avant la balustrade */const k=(Math.abs(p.z)>6.6&&p.z*c.z>0)||(Math.abs(p.x)>16&&p.x*c.x>0)?0:c.t<2.4?.62:.25;p.want.x=c.x*k;p.want.z=c.z*k}else{p.want.x*=.96;p.want.z*=.96}p.move(dt,false)}this.ballStep(dt);if(this.stT<=0)this.afterGoal();return}
     if(S==='soWait'){for(const p of this.all)p.move(dt,false);if(this.stT<=0)this.nextSo();return}
     if(S==='direct'){for(const p of this.all){p.want.x=p.want.z=0;p.vx=p.vz=0}const k=this.taker;const f=k.fwd();this.ball.x=lerp(this.ball.x,this.ball.x,1);if(this.stT<=0){this.emit('whistle',{kind:'short'});this.setState('play');this.exec.t=0}return}
     for(const t of this.teams)t.brain.update(dt);for(const p of this.all)if(p.gk)goalie(this,p,dt);
