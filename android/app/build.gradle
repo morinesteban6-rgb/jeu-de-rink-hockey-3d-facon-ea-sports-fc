@@ -13,10 +13,10 @@ def ks = new Properties()
 if (ksFile.exists()) { ksFile.withInputStream { ks.load(it) } }
 
 android {
-    namespace = "fr.rinkpro.mobile"
+    namespace = "fr.hc27.mobile"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "fr.rinkpro.mobile"
+        applicationId "fr.hc27.mobile"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 2
         versionName "1.1"

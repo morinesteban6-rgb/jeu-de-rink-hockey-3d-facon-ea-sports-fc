@@ -1,6 +1,6 @@
-# Politique de confidentialité de Rink Pro 27
+# Politique de confidentialité de HC 27
 
-Rink Pro 27 ne collecte, ne transmet et ne partage aucune donnée personnelle. Le jeu ne contient ni publicité, ni outil de mesure d'audience, ni compte à créer.
+HC 27 ne collecte, ne transmet et ne partage aucune donnée personnelle. Le jeu ne contient ni publicité, ni outil de mesure d'audience, ni compte à créer.
 Les réglages et sauvegardes restent sur votre appareil. Selon vos réglages, iOS ou Android peut les inclure dans votre propre sauvegarde (iCloud ou Google). Supprimer l'application efface les données présentes sur l'appareil.
 
 Contact : [À COMPLÉTER : nom de l'éditeur et adresse de contact]

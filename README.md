@@ -1,4 +1,4 @@
-# Rink Pro 27
+# HC 27
 
 Simulation 3D de rink hockey (patins quad), pour iPhone, Android et navigateur.
 

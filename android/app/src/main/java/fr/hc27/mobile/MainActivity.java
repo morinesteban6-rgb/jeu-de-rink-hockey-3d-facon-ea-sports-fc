@@ -1,4 +1,4 @@
-package fr.rinkpro.mobile;
+package fr.hc27.mobile;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

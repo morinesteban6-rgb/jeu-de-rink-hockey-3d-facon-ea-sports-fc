@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Rink Pro 27</string>
-    <string name="title_activity_main">Rink Pro 27</string>
-    <string name="package_name">fr.rinkpro.mobile</string>
-    <string name="custom_url_scheme">fr.rinkpro.mobile</string>
+    <string name="app_name">HC 27</string>
+    <string name="title_activity_main">HC 27</string>
+    <string name="package_name">fr.hc27.mobile</string>
+    <string name="custom_url_scheme">fr.hc27.mobile</string>
 </resources>

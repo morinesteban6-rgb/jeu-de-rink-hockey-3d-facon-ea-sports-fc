@@ -5,7 +5,7 @@ export const RET={clubs:{},players:{}};
 export const CONTACT='';
 /** empreinte courte d'un nom (prénom collé au nom) */
 export const mark=s=>{let a=0x811c9dc5,b=5381;for(const c of s){const n=c.codePointAt(0);a=Math.imul(a^n,16777619);b=Math.imul(b,33)^n}return(a>>>0).toString(36)+(b>>>0).toString(36)};
-/** remplace dans une sauvegarde (carrière, tournoi, équipe de rêve) les clubs et joueurs retirés ; vrai si quelque chose a changé */
+/** remplace dans une sauvegarde (carrière, tournoi, Ultimate Pro) les clubs et joueurs retirés ; vrai si quelque chose a changé */
 export function purge(o,R=RET){let n=0;const go=o=>{if(!o||typeof o!=='object')return;
     if(typeof o.name==='string'&&typeof o.first==='string'&&o.pos){const p=R.players[mark(o.first+o.name)];if(p){[o.name,o.first]=p;n++}}
     else if(Array.isArray(o.squad)&&R.clubs[o.id]&&(o.logo||mark(o.name)===R.clubs[o.id].old)){const{old,...c}=R.clubs[o.id];if(mark(o.name)===old)Object.assign(o,c);o.logo=null;n++}

@@ -2,7 +2,7 @@
 
 > Texte valable pour la version fictive (`REEL=false` dans `game/src/data/france.js`). À revoir si les clubs et joueurs donnent leur accord : le jeu contient aujourd'hui de vrais clubs, logos et joueurs.
 
-**Nom** : Rink Pro 27
+**Nom** : HC 27
 **Sous-titre** (30 caractères) : Le rink hockey en 3D
 **Mots-clés** : rink,hockey,patins,quad,sport,carrière,club,tournoi,gardien,crosse
 
@@ -18,7 +18,7 @@ Le rink hockey a son jeu : patins quad, balle, piste 40 x 20 et règles officiel
 - Entraînement : passes, tirs, slalom, gardien, penalties, situations
 - Coups francs directs, penalties, cartons bleus, 45 secondes de possession
 - Commentaires en français, ralentis, public animé
-- Équipe de rêve : cartes, paquets, divisions, marché et défis
+- Ultimate Pro : cartes, paquets, divisions, marché et défis
 - Écran tactile ou manette
 
 Sans publicité, jouable sans connexion. Sans achat. Clubs, joueurs et marques sont fictifs.

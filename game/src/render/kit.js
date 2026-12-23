@@ -47,5 +47,5 @@ let HT=null;export function helmetTexture(){if(HT)return HT;const c=document.cre
   let sd=9;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let i=0;i<9000;i++){g.fillStyle=R()<.5?'rgba(255,255,255,.018)':'rgba(0,0,0,.10)';g.fillRect(R()*2048,R()*1024,2,2)}
   const vent=(x,y,w,h,a)=>{for(const s of[-1,1]){g.save();g.translate(1024+s*x,y);g.rotate(s*a);g.fillStyle='rgba(120,126,136,.35)';g.beginPath();g.roundRect(-w/2-3,-h/2-3,w+6,h+8,h/2+3);g.fill();g.fillStyle='#000';g.beginPath();g.roundRect(-w/2,-h/2,w,h,h/2);g.fill();g.restore()}};
   vent(74,372,84,30,.10);vent(96,300,120,30,.12);vent(250,420,96,24,-.12);vent(300,360,110,24,-.14);vent(560,400,120,24,.10);vent(640,340,140,24,.10);vent(820,470,96,26,0);
-  g.font='italic 800 40px "Barlow Condensed",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#dfe3e8';for(const x of[400,1648]){g.save();g.translate(x,215);g.scale(-1.1,-1);g.fillText('RINK PRO',0,0);g.restore()}
+  g.font='italic 800 40px "Barlow Condensed",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#dfe3e8';for(const x of[400,1648]){g.save();g.translate(x,215);g.scale(-1.1,-1);g.fillText('HC 27',0,0);g.restore()}
   const t=HT=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.anisotropy=8;return t}

@@ -1,8 +1,8 @@
 {
-  "appId": "fr.rinkpro.mobile",
-  "appName": "Rink Pro 27",
+  "appId": "fr.hc27.mobile",
+  "appName": "HC 27",
   "webDir": "www",
-  "backgroundColor": "#0d4bd1",
+  "backgroundColor": "#07090d",
   "ios": {"contentInset": "never", "scrollEnabled": false, "allowsLinkPreview": false},
   "android": {"allowMixedContent": false}
 }

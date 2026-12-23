@@ -1,4 +1,4 @@
-// Équipe de rêve : cartes de joueurs, paquets gagnés en jouant, collectif, divisions, défis, marché. Les pièces se gagnent un peu en jouant ; les grosses quantités se vendent en boutique (ui/dreamui.js).
+// Ultimate Pro : cartes de joueurs, paquets gagnés en jouant, collectif, divisions, défis, marché. Les pièces se gagnent un peu en jouant ; les grosses quantités se vendent en boutique (ui/dreamui.js).
 import {rng,clamp} from '../sim/const.js'; import {buildWorld,allOf,ovrOf,lgOf,LEAGUES} from '../data/world.js'; import {strength} from './compet.js';
 export const TIERS={bronze:{n:'Bronze',min:0},argent:{n:'Argent',min:70},or:{n:'Or',min:80}};
 export const tierOf=o=>o>=80?'or':o>=70?'argent':'bronze';
@@ -11,10 +11,10 @@ export const PACKS={
 export const SHOP=false;
 /** boutique de pièces : identifiants à créer à l'identique dans App Store Connect et la Play Console (achats « consommables »). eur : prix conseillé, le vrai prix vient du store */
 export const OFFERS=[
- {id:'fr.rinkpro.pieces5000',n:'Poignée de pièces',coins:5000,eur:1.99},
- {id:'fr.rinkpro.pieces15000',n:'Sac de pièces',coins:15000,eur:4.99},
- {id:'fr.rinkpro.pieces35000',n:'Coffre de pièces',coins:35000,eur:9.99},
- {id:'fr.rinkpro.pieces80000',n:'Trésor de pièces',coins:80000,eur:19.99}];
+ {id:'fr.hc27.pieces5000',n:'Poignée de pièces',coins:5000,eur:1.99},
+ {id:'fr.hc27.pieces15000',n:'Sac de pièces',coins:15000,eur:4.99},
+ {id:'fr.hc27.pieces35000',n:'Coffre de pièces',coins:35000,eur:9.99},
+ {id:'fr.hc27.pieces80000',n:'Trésor de pièces',coins:80000,eur:19.99}];
 /** pièces d'un match : volontairement peu, avant le bonus de difficulté */
 export const GAIN={w:200,d:110,l:60,but:15};
 export const HOT=3;                                                         // bonus de note d'une carte « En feu »
