@@ -28,7 +28,7 @@ function pattern(g,x,y,w,h,k,back){const[a,b]=k.colors;g.save();g.beginPath();g.
 const cache=new Map();
 /** k : {colors:[a,b],pattern,shorts,socks,num color} */
 export function kitTexture(team,k,num,name,gk=false,size=S){const key=[team.id,JSON.stringify(k),num,name,gk,size].join('|');if(cache.has(key))return cache.get(key);const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');const K=size/S;g.scale(K,K);
-  if(gk)k={...k,colors:[k.gk||'#e8b400','#111318'],pattern:'gk',shorts:'#15171c',socks:k.gk||'#e8b400'};
+  if(gk)k={...k,colors:[k.gk||'#e8b400',luma(k.gk||'#e8b400')<.06?'#8a9099':'#111318'],pattern:'gk',shorts:'#15171c',socks:k.gk||'#e8b400'};
   const nc=k.pattern==='flancs'?ink(k.colors[0],k.colors[1],'#ffffff'):k.pattern==='rayures'||k.pattern==='moitie'||k.pattern==='cerceaux'?(luma(k.colors[0])+luma(k.colors[1])>.9?'#0b0d12':'#ffffff'):ink(k.colors[0],k.num||'#ffffff',k.colors[1]);const out=luma(nc)>.5?'rgba(0,0,0,.55)':'rgba(255,255,255,.6)';
   for(const r of['front','back']){const q=px(r);pattern(g,...q,k,r==='back')}
   for(const r of['sl','sr']){const q=px(r);g.fillStyle=(k.pattern==='moitie'&&r==='sl')?k.colors[1]:k.colors[0];g.fillRect(...q);g.fillStyle=(k.pattern==='moitie'&&r==='sl')?k.colors[0]:k.colors[1];if(k.pattern==='flancs'){for(const u of[.25,.75]){g.beginPath();g.moveTo(q[0]+q[2]*(u-.10),q[1]+q[3]);g.lineTo(q[0]+q[2]*u,q[1]+q[3]*.35);g.lineTo(q[0]+q[2]*(u+.05),q[1]+q[3]);g.fill()}}else g.fillRect(q[0],q[1]+q[3]*.86,q[2],q[3]*.14)}
