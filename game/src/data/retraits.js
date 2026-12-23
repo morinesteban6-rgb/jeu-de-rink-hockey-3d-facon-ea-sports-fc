@@ -14,5 +14,6 @@ export function purge(o,R=RET){let n=0;const go=o=>{if(!o||typeof o!=='object')r
 const SAVES=['club','player','tourney','reve'];
 /** à appeler au démarrage et à chaque sauvegarde reçue */
 export function cleanSaves(store,R=RET){if(!Object.keys(R.clubs).length&&!Object.keys(R.players).length)return;for(const k of SAVES){const v=store.val(k);if(v&&purge(v,R))store.set(k,v)}
+  const lk=store.val('look');if(lk){let n=0;for(const k in lk)if(R.players[k]){delete lk[k];n++}if(n)store.set('look',lk)}
   const c=store.val('custom');if(c){let n=0;for(const id in R.clubs)if(c[id]&&mark(c[id].name||'')===R.clubs[id].old){Object.assign(c[id],{name:R.clubs[id].name,short:R.clubs[id].short,logo:false});n++}if(n)store.set('custom',c)}
   try{for(const k of Object.keys(localStorage))if(k.startsWith('rinkpro27:ph:')){const x=k.slice(13);if(R.players[mark(x.slice(x.indexOf(':')+1))])localStorage.removeItem(k)}}catch{}}

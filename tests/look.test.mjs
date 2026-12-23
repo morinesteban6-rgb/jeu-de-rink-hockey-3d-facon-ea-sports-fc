@@ -1,0 +1,9 @@
+// Apparence choisie : appliquée, enregistrée, rechargée, déplacée au renommage, effaçable
+import test from 'node:test'; import assert from 'node:assert/strict'; import {loadLooks,setLook,moveLook,headOf,hairOf,lookOf} from '../game/src/data/look.js'; import {mark,cleanSaves} from '../game/src/data/retraits.js'; import {buildWorld,allOf} from '../game/src/data/world.js';
+const mem=()=>{const d={};return{d,set:(k,v)=>{d[k]=JSON.parse(JSON.stringify(v))},val:k=>d[k]??null}};const W=buildWorld(undefined,true),P=W.fr1_9.squad[3],Q=W.fr1_9.squad[4];
+test('choix appliqué, rechargé, puis remis d’origine, sans toucher aux autres joueurs',()=>{const s=mem(),o=headOf(P),oq=headOf(Q);loadLooks(null);setLook(s,P,{f:'v3',h:0});assert.equal(headOf(P),'v3');assert.equal(headOf({...P,id:900001}),'v3','carte de l’équipe de rêve');assert.equal(headOf(Q),oq);
+  loadLooks(null);assert.equal(headOf(P),o);loadLooks(s.val('look'));assert.equal(headOf(P),'v3');assert.ok(hairOf(P));setLook(s,P,{f:'v4',h:null});assert.equal(hairOf(P),null);setLook(s,P,null);assert.equal(headOf(P),o);assert.deepEqual(s.val('look'),{})});
+test('le nom n’est jamais écrit dans la sauvegarde ; valeurs inconnues ignorées',()=>{const s=mem();loadLooks(null);setLook(s,P,{f:'v2',h:1});assert.ok(!JSON.stringify(s.d).includes(P.name));loadLooks({a:{f:'zz'},b:null,c:{f:'v1',h:99}});assert.ok(!lookOf(P))});
+test('joueur renommé : l’apparence suit ; joueur retiré : elle est effacée',()=>{const s=mem();loadLooks(null);setLook(s,P,{f:'v3',h:2});moveLook(s,P,'NOUVEAU');assert.equal(headOf({...P,name:'NOUVEAU'}),'v3');assert.ok(!lookOf(P));
+  setLook(s,P,{f:'v3',h:2});const R={clubs:{},players:{[mark(P.first+P.name)]:['X','Y']}};cleanSaves(s,R);assert.ok(!s.val('look')[mark(P.first+P.name)]);assert.equal(Object.keys(s.val('look')).length,1)});
+test('tous les joueurs ont un visage connu',()=>{loadLooks(null);for(const t of Object.values(W))for(const p of allOf(t))assert.match(headOf(p),/^v[0-7]$/)});
