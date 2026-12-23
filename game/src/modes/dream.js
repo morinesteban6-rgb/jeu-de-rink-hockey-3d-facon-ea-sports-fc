@@ -1,7 +1,7 @@
 // Équipe de rêve : cartes de joueurs, paquets gagnés en jouant, collectif, divisions, défis, marché. Aucun achat en argent réel.
 import {rng,clamp} from '../sim/const.js'; import {buildWorld,allOf,ovrOf,LEAGUES} from '../data/world.js'; import {strength} from './compet.js';
-export const TIERS={bronze:{n:'Bronze',min:0},argent:{n:'Argent',min:68},or:{n:'Or',min:78}};
-export const tierOf=o=>o>=78?'or':o>=68?'argent':'bronze';
+export const TIERS={bronze:{n:'Bronze',min:0},argent:{n:'Argent',min:70},or:{n:'Or',min:80}};
+export const tierOf=o=>o>=80?'or':o>=70?'argent':'bronze';
 /** paquets : prix en pièces du jeu, chances affichées telles quelles à l'écran */
 export const PACKS={
  bronze:{n:'Paquet Bronze',price:500,cards:4,odds:{bronze:80,argent:18,or:2},hot:1},
@@ -9,21 +9,26 @@ export const PACKS={
  or:{n:'Paquet Or',price:4500,cards:5,odds:{bronze:0,argent:62,or:38},hot:6,sure:'or'}};
 export const HOT=3;                                                         // bonus de note d'une carte « En feu »
 let CAT=null;
+/** N1 Élite, Nationale 2 et grands clubs étrangers, équipes premières (ni réserves, ni sélections) */
+export const POOL=['fr1','fr2','eu'];
 /** catalogue de toutes les cartes : clé stable « club:prénom+nom » */
-export function catalog(){if(CAT)return CAT;const W=buildWorld();CAT=new Map();let i=0;for(const t of Object.values(W))for(const p of allOf(t))CAT.set(t.id+':'+p.first+p.name,{k:t.id+':'+p.first+p.name,p,t,i:i++});return CAT}
+export function catalog(){if(CAT)return CAT;const W=buildWorld();CAT=new Map();let i=0;for(const t of Object.values(W))for(const p of allOf(t)){const n=i++;if(POOL.includes(t.league)&&t.squad.includes(p))CAT.set(t.id+':'+p.first+p.name,{k:t.id+':'+p.first+p.name,p,t,i:n})}return CAT}
 export const src=c=>catalog().get(c.k);
 export const ovrC=c=>src(c).p.ovr+(c.hot?HOT:0);
-export const value=c=>Math.max(10,Math.round((40*Math.pow(1.125,ovrC(c)-60)*(c.hot?1.5:1))/5)*5);   // revente immédiate
+export const value=c=>Math.max(10,Math.round((40*Math.pow(1.125,ovrC(c)-62)*(c.hot?1.5:1))/5)*5);   // revente immédiate
 export const buyPrice=c=>Math.round(value(c)*3.2/10)*10;
 const best=(L,f)=>L.reduce((a,b)=>a==null||f(b)>f(a)?b:a,null);
 function draw(tier,r,filter){const L=[...catalog().values()].filter(x=>tierOf(x.p.ovr)===tier&&(!filter||filter(x))),m=Math.min(...L.map(x=>x.p.ovr)),w=L.map(x=>Math.exp(-(x.p.ovr-m)*.16));let u=r()*w.reduce((a,b)=>a+b,0),i=0;while(i<L.length-1&&(u-=w[i])>0)i++;return L[i].k}
 const pickTier=(o,r)=>{let u=r()*100;for(const k of['or','argent','bronze'])if((u-=o[k])<0)return k;return'argent'};
 
 export class Dream{
-  constructor(s){this.s=s;s.cards=s.cards.filter(c=>catalog().has(c.k));const U=new Set(s.cards.map(c=>c.u));s.ten=s.ten.filter(u=>U.has(u));this.fill()}
-  static create(o={},r=Math.random){const s={v:1,uid:1,name:o.name||'Mon équipe',short:(o.short||'MOI').slice(0,3).toUpperCase(),colors:o.colors||['#f5d21f','#111318'],pattern:o.pattern||'flancs',crest:o.crest??2,coins:1000,cards:[],ten:[],tac:{form:'carre',def:'individuelle',press:.55,style:'equilibre'},packs:['argent'],div:10,g:0,pts:0,w:0,d:0,l:0,best:10,q:null,m:null,gift:'',done:{},log:[]};
+  constructor(s){this.s=s;this.migrate();s.cards=s.cards.filter(c=>catalog().has(c.k));const U=new Set(s.cards.map(c=>c.u));s.ten=s.ten.filter(u=>U.has(u));this.fill()}
+  /** collections d'avant ce choix de clubs : chaque carte retirée est remplacée par une autre de même rang et de même poste */
+  migrate(r=Math.random){const s=this.s;if(s.pv>=2)return;s.pv=2;const C=catalog();if(!s.cards.some(c=>!C.has(c.k)))return;const old=new Map();for(const t of Object.values(buildWorld()))for(const p of allOf(t))old.set(t.id+':'+p.first+p.name,p);
+    for(const c of s.cards)if(!C.has(c.k)){const p=old.get(c.k);if(!p)continue;const G=p.pos==='G',f=x=>(x.p.pos==='G')===G&&!s.cards.some(q=>q.k===x.k),T=p.ovr>=78?['or','argent','bronze']:p.ovr>=68?['argent','bronze','or']:['bronze','argent','or'],t=T.find(t=>[...C.values()].some(x=>tierOf(x.p.ovr)===t&&f(x)));if(t)c.k=draw(t,r,f)}s.m=null;s.swap=1}
+  static create(o={},r=Math.random){const s={v:1,pv:2,uid:1,name:o.name||'Mon équipe',short:(o.short||'MOI').slice(0,3).toUpperCase(),colors:o.colors||['#f5d21f','#111318'],pattern:o.pattern||'flancs',crest:o.crest??2,coins:1000,cards:[],ten:[],tac:{form:'carre',def:'individuelle',press:.55,style:'equilibre'},packs:['argent'],div:10,g:0,pts:0,w:0,d:0,l:0,best:10,q:null,m:null,gift:'',done:{},log:[]};
     const has=new Set(),add=(tier,f)=>{let k;do k=draw(tier,r,f);while(has.has(k));has.add(k);s.cards.push({u:s.uid++,k})};
-    const low=x=>x.p.ovr>=59&&x.p.ovr<=67;add('bronze',x=>low(x)&&x.p.pos==='G');add('bronze',x=>low(x)&&x.p.pos==='G');for(let i=0;i<7;i++)add('bronze',x=>low(x)&&x.p.pos!=='G');add('or',x=>x.p.pos!=='G'&&x.p.ovr<=81);return new Dream(s)}
+    const low=x=>x.p.ovr<=68;add('bronze',x=>low(x)&&x.p.pos==='G');add('bronze',x=>low(x)&&x.p.pos==='G');for(let i=0;i<7;i++)add('bronze',x=>low(x)&&x.p.pos!=='G');add('or',x=>x.p.pos!=='G'&&x.p.ovr<=82);return new Dream(s)}
   card(u){return this.s.cards.find(c=>c.u===u)}
   has(k){return this.s.cards.some(c=>c.k===k)}
   // ---------------------------------------------------------------- équipe
@@ -56,7 +61,7 @@ export class Dream{
   trade(ch,us){if(!this.can(ch,us))return false;this.s.cards=this.s.cards.filter(c=>!us.includes(c.u));this.s.packs.push(ch.pack);this.s.done[ch.id]=(this.s.done[ch.id]||0)+1;return true}
   // ---------------------------------------------------------------- divisions
   /** adversaire : un vrai club ou une sélection de la force de la division */
-  rival(W,r=Math.random){const T=61+(10-this.s.div)*2.9,L=Object.values(W).map(t=>[t,Math.abs(strength(t)-T)]).sort((a,b)=>a[1]-b[1]).slice(0,5);return L[Math.floor(r()*L.length)][0]}
+  rival(W,r=Math.random){const T=64+(10-this.s.div)*2.7,L=Object.values(W).map(t=>[t,Math.abs(strength(t)-T)]).sort((a,b)=>a[1]-b[1]).slice(0,5);return L[Math.floor(r()*L.length)][0]}
   /** gf, ga : mes buts et les siens ; diff : niveau de l'ordinateur ; ab : abandon */
   after(gf,ga,win,diff='amateur',ab=false){const s=this.s,res=win>0?'w':win<0?'l':'d',mul={debutant:.8,amateur:1,pro:1.25,mondial:1.5,legende:1.8}[diff]||1;const coins=ab?0:Math.round(((res==='w'?450:res==='d'?240:140)+Math.min(gf,6)*30)*mul/10)*10;s.coins+=coins;s[res]++;s.g++;s.pts+=res==='w'?3:res==='d'?1:0;const rep={res,coins,notes:[]};
     if(!ab){this.day();for(const q of s.q.l)if(!q.ok){const add={play:1,win:res==='w'?1:0,goals:gf,clean:ga===0?1:0,tight:res==='w'&&gf-ga<=2?1:0,big:gf-ga>=3?1:0}[q.t]||0;if(add&&q.v<q.n){q.v=Math.min(q.n,q.v+add);if(q.v>=q.n)rep.notes.push('Objectif réussi : '+q.d)}}}
@@ -70,7 +75,8 @@ export const GOALS=[{t:'play',n:3,d:'Jouer 3 matchs',coins:300},{t:'win',n:2,d:'
 const one=(L,f)=>new Set(L.map(f)).size===1;
 export const TRADES=[
  {id:'recyclage',n:4,t:'Recyclage',d:'4 cartes Bronze',f:x=>tierOf(x.p.ovr)==='bronze',ok:L=>L.every(x=>tierOf(x.p.ovr)==='bronze'),pack:'bronze'},
- {id:'n2',n:5,t:'La Nationale 2',d:'5 joueurs de '+LEAGUES.fr2.name,f:x=>x.t.league==='fr2',ok:L=>L.every(x=>x.t.league==='fr2'),pack:'argent'},
+ {id:'n2',n:5,t:'La Nationale 2',d:'5 joueurs de '+LEAGUES.fr2.name,f:x=>x.t.league==='fr2',ok:L=>L.every(x=>x.t.league==='fr2'),pack:'bronze'},
+ {id:'club',n:3,t:'Esprit de club',d:'3 joueurs du même club',ok:L=>one(L,x=>x.t.id),pack:'argent'},
  {id:'elite',n:5,t:'L’Élite',d:'5 joueurs de '+LEAGUES.fr1.name+' de 3 clubs différents au moins',f:x=>x.t.league==='fr1',ok:L=>L.every(x=>x.t.league==='fr1')&&new Set(L.map(x=>x.t.id)).size>=3,pack:'argent'},
- {id:'nations',n:4,t:'Tour du monde',d:'4 joueurs de 4 sélections différentes',f:x=>x.t.league==='nat',ok:L=>L.every(x=>x.t.league==='nat')&&new Set(L.map(x=>x.t.id)).size===4,pack:'argent'},
+ {id:'europe',n:5,t:'Tour d’Europe',d:'5 joueurs de clubs étrangers, de 4 clubs différents au moins',f:x=>x.t.league==='eu',ok:L=>L.every(x=>x.t.league==='eu')&&new Set(L.map(x=>x.t.id)).size>=4,pack:'argent'},
  {id:'or',n:6,t:'Grand échange',d:'6 cartes Argent ou mieux',f:x=>tierOf(x.p.ovr)!=='bronze',ok:L=>L.every(x=>tierOf(x.p.ovr)!=='bronze'),pack:'or'}];
