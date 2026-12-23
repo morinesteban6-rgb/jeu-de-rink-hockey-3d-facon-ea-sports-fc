@@ -1,5 +1,5 @@
 // Équipe de rêve : cartes de joueurs, paquets gagnés en jouant, collectif, divisions, défis, marché. Aucun achat en argent réel.
-import {rng,clamp} from '../sim/const.js'; import {buildWorld,allOf,ovrOf,LEAGUES} from '../data/world.js'; import {strength} from './compet.js';
+import {rng,clamp} from '../sim/const.js'; import {buildWorld,allOf,ovrOf,lgOf,LEAGUES} from '../data/world.js'; import {strength} from './compet.js';
 export const TIERS={bronze:{n:'Bronze',min:0},argent:{n:'Argent',min:70},or:{n:'Or',min:80}};
 export const tierOf=o=>o>=80?'or':o>=70?'argent':'bronze';
 /** paquets : prix en pièces du jeu, chances affichées telles quelles à l'écran */
@@ -9,10 +9,10 @@ export const PACKS={
  or:{n:'Paquet Or',price:4500,cards:5,odds:{bronze:0,argent:62,or:38},hot:6,sure:'or'}};
 export const HOT=3;                                                         // bonus de note d'une carte « En feu »
 let CAT=null;
-/** N1 Élite, Nationale 2 et grands clubs étrangers, équipes premières (ni réserves, ni sélections) */
-export const POOL=['fr1','fr2','eu'];
+/** N1 Élite, Nationale 2, et deux premières divisions d'Espagne, du Portugal et d'Italie ; équipes premières (ni réserves, ni sélections) */
+export const POOL=['fr1','fr2','es1','es2','pt1','pt2','it1','it2'].filter(k=>LEAGUES[k]);
 /** catalogue de toutes les cartes : clé stable « club:prénom+nom » */
-export function catalog(){if(CAT)return CAT;const W=buildWorld();CAT=new Map();let i=0;for(const t of Object.values(W))for(const p of allOf(t)){const n=i++;if(POOL.includes(t.league)&&t.squad.includes(p))CAT.set(t.id+':'+p.first+p.name,{k:t.id+':'+p.first+p.name,p,t,i:n})}return CAT}
+export function catalog(){if(CAT)return CAT;const W=buildWorld(undefined,true);CAT=new Map();let i=0;for(const t of Object.values(W))for(const p of allOf(t)){const n=i++;if((POOL.includes(lgOf(t))||t.league==='eu')&&t.squad.includes(p))CAT.set(t.id+':'+p.first+p.name,{k:t.id+':'+p.first+p.name,p,t,i:n})}return CAT}
 export const src=c=>catalog().get(c.k);
 export const ovrC=c=>src(c).p.ovr+(c.hot?HOT:0);
 export const value=c=>Math.max(10,Math.round((40*Math.pow(1.125,ovrC(c)-62)*(c.hot?1.5:1))/5)*5);   // revente immédiate
@@ -35,7 +35,7 @@ export class Dream{
   /** complète le dix : deux gardiens (premier et dernier), huit joueurs de champ */
   fill(auto){const s=this.s,G=u=>src(this.card(u)).p.pos==='G',sort=L=>L.sort((a,b)=>ovrC(b)-ovrC(a)).map(c=>c.u),all=g=>sort(s.cards.filter(c=>(src(c).p.pos==='G')===g));const keep=auto?[]:s.ten;const g=[...new Set([...keep.filter(G),...all(true)])].slice(0,2),f=[...new Set([...keep.filter(u=>!G(u)),...all(false)])].slice(0,8);s.ten=[g[0],...f,g[1]].filter(u=>u!=null)}
   /** collectif d'un joueur (0 à 3) : même club, même championnat, même pays parmi les dix */
-  chem(u){const me=src(this.card(u)),L=this.s.ten.filter(x=>x!==u).map(x=>src(this.card(x)));const cl=L.filter(x=>x.t.id===me.t.id).length,lg=L.filter(x=>x.t.league===me.t.league&&x.t.league!=='nat').length,na=L.filter(x=>me.p.nat&&x.p.nat===me.p.nat).length;return Math.min(3,cl+Math.floor(lg/3)+Math.floor(na/4))}
+  chem(u){const me=src(this.card(u)),L=this.s.ten.filter(x=>x!==u).map(x=>src(this.card(x)));const cl=L.filter(x=>x.t.id===me.t.id).length,lg=L.filter(x=>lgOf(x.t)===lgOf(me.t)).length,na=L.filter(x=>me.p.nat&&x.p.nat===me.p.nat).length;return Math.min(3,cl+Math.floor(lg/3)+Math.floor(na/4))}
   chemTotal(){return this.s.ten.reduce((a,u)=>a+this.chem(u),0)}
   /** joueur prêt à jouer : notes de la carte + bonus de collectif */
   player(c,boost=0){const{p,i}=src(c),b=(c.hot?HOT:0)+boost,attr={};for(const k in p.attr)attr[k]=k==='ref'&&p.pos!=='G'?p.attr[k]:clamp(p.attr[k]+b,1,99);const q={...p,attr,id:900000+i,fit:1,mor:.7};delete q.inj;q.ovr=ovrOf(q);q.card=c.u;return q}
@@ -78,5 +78,5 @@ export const TRADES=[
  {id:'n2',n:5,t:'La Nationale 2',d:'5 joueurs de '+LEAGUES.fr2.name,f:x=>x.t.league==='fr2',ok:L=>L.every(x=>x.t.league==='fr2'),pack:'bronze'},
  {id:'club',n:3,t:'Esprit de club',d:'3 joueurs du même club',ok:L=>one(L,x=>x.t.id),pack:'argent'},
  {id:'elite',n:5,t:'L’Élite',d:'5 joueurs de '+LEAGUES.fr1.name+' de 3 clubs différents au moins',f:x=>x.t.league==='fr1',ok:L=>L.every(x=>x.t.league==='fr1')&&new Set(L.map(x=>x.t.id)).size>=3,pack:'argent'},
- {id:'europe',n:5,t:'Tour d’Europe',d:'5 joueurs de clubs étrangers, de 4 clubs différents au moins',f:x=>x.t.league==='eu',ok:L=>L.every(x=>x.t.league==='eu')&&new Set(L.map(x=>x.t.id)).size>=4,pack:'argent'},
+ ...[['es','Espagne','espagnols'],['pt','Portugal','portugais'],['it','Italie','italiens']].map(([k,n,a])=>({id:k,n:5,t:n,d:`5 joueurs de clubs ${a}, de 3 clubs différents au moins`,f:x=>lgOf(x.t).startsWith(k),ok:L=>L.every(x=>lgOf(x.t).startsWith(k))&&new Set(L.map(x=>x.t.id)).size>=3,pack:'argent'})),
  {id:'or',n:6,t:'Grand échange',d:'6 cartes Argent ou mieux',f:x=>tierOf(x.p.ovr)!=='bronze',ok:L=>L.every(x=>tierOf(x.p.ovr)!=='bronze'),pack:'or'}];
