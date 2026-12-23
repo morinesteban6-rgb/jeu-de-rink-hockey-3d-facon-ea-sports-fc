@@ -5,8 +5,10 @@ export const TRAIN={equilibre:{n:'Équilibré',a:Object.keys(ATTR).slice(0,8)},a
 export const STAFF={salle:{n:'Salle',d:'Billetterie : +25 % par niveau',c:60000},centre:{n:'Centre d’entraînement',d:'Progression : +30 % par niveau',c:45000},jeunes:{n:'École de rink hockey',d:'Jeunes promus chaque été',c:35000},medical:{n:'Pôle médical',d:'Récupération accélérée, moins de blessures',c:30000}};
 export const MAXSQ=14,MINSQ=8;
 export class Career{
-  constructor(s){this.s=s;setPid(s.pid||1);this.r=Math.random}
-  static create(o){const W=buildWorld(o.seed||20260901);const s={v:1,kind:o.kind,teams:{},club:o.club,season:2026,day:0,money:0,build:{salle:1,centre:1,jeunes:1,medical:1},train:'equilibre',conf:60,msg:[],hist:[],trophies:[],seasonStats:{},pid:20000,list:[],offers:[],log:[]};for(const k in W)s.teams[k]=W[k];for(const k in s.teams)for(const p of allOf(s.teams[k])){p.fit=1;p.mor=.6;p.ct=1+Math.floor(Math.random()*3)}
+  constructor(s){this.s=s;setPid(s.pid||1);this.r=Math.random;this.migrate()}
+  /** carrières commencées avant le carré et la défense individuelle : les clubs reprennent les réglages actuels, sauf la tactique du club dirigé */
+  migrate(){const s=this.s;if(s.tv>=2||!s.teams)return;s.tv=2;const W=buildWorld();for(const k in s.teams){const t=s.teams[k],w=W[k];if(!w)continue;if(!(s.kind==='club'&&k===s.club))Object.assign(t.tactics??={},{form:w.tactics.form,def:w.tactics.def});if(t.pattern==='cerceaux'&&w.pattern==='flancs'&&t.colors[0]===w.colors[0])t.pattern=w.pattern}}
+  static create(o){const W=buildWorld(o.seed||20260901);const s={v:1,tv:2,kind:o.kind,teams:{},club:o.club,season:2026,day:0,money:0,build:{salle:1,centre:1,jeunes:1,medical:1},train:'equilibre',conf:60,msg:[],hist:[],trophies:[],seasonStats:{},pid:20000,list:[],offers:[],log:[]};for(const k in W)s.teams[k]=W[k];for(const k in s.teams)for(const p of allOf(s.teams[k])){p.fit=1;p.mor=.6;p.ct=1+Math.floor(Math.random()*3)}
     const c=new Career(s);if(o.kind==='club'){s.money=s.teams[o.club].budget}else{const p=o.player;p.id=19999;p.fit=1;p.mor=.7;p.ct=2;p.wage=wageOf(p);s.me=p.id;s.xp=0;s.pts=3;s.level=1;s.trust=45;c.placeMe(p,o.club)}c.newSeason(true);return c}
   get team(){return this.s.teams[this.s.club]} get me(){return this.s.kind==='player'?this.find(this.s.me).p:null}
   find(id){for(const k in this.s.teams){const p=allOf(this.s.teams[k]).find(p=>p.id===id);if(p)return{p,t:this.s.teams[k]}}return{}}
