@@ -1,0 +1,1 @@
+require('./cx.cjs')(async p=>{console.log(await p.evaluate(async()=>{const{Character:C}=await import('/game/src/render/character.js');if(C.prototype.d0){C.prototype.dress=C.prototype.d0;delete C.prototype.d0}const v=app.session.v;for(const w of v.views)v.dress(w);return v.views.map(w=>w.p.info.num+' '+w.p.info.name).join(', ')}))})

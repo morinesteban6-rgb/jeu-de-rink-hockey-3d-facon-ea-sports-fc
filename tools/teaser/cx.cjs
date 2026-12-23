@@ -1,0 +1,1 @@
+const {chromium}=require('playwright');module.exports=async f=>{const b=await chromium.connectOverCDP('http://localhost:9333');const p=b.contexts()[0].pages()[0];p.on('pageerror',e=>console.log('ERR',e.message.slice(0,300)));try{await f(p)}catch(e){console.log('ECHEC',e.message.slice(0,600))}process.exit(0)}

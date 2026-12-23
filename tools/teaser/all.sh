@@ -1,0 +1,1 @@
+cd "$(dirname "$0")"; for x in "D 0 45" "T 0 75" "A 0 60" "B 6 66" "C 0 75" "W 0 60";do set -- $x; ../bl/bin/python scene.py $1 $2 $3 1 8 1120 2>&1 | grep --line-buffered -E "^OK|Error"; done >> rendu.log
