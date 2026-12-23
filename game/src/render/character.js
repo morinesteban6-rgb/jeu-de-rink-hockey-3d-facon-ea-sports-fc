@@ -1,6 +1,6 @@
 // Personnage 3D : assemble corps, tenue, équipement, coiffure sur un squelette partagé ; choisit les animations selon le jeu.
 import * as THREE from 'three'; import {A} from './assets.js'; import {Animator,CLIPS} from './anim.js'; import {kitTexture,fabricNormal} from './kit.js';
-import {clamp,wrap,hyp} from '../sim/const.js'; import {REEL} from '../data/france.js';
+import {clamp,wrap,hyp} from '../sim/const.js';
 const mats=new Map();const mk=(k,f)=>{if(!mats.has(k))mats.set(k,f());return mats.get(k)};
 export const HEADS=['v0','v1','v2','v3','v4','v5','v6','v7'];
 function hairMat(col){return mk('hair'+col.join(),()=>{const m=new THREE.MeshStandardMaterial({color:new THREE.Color(...col).multiplyScalar(1.25),roughness:.62,side:THREE.DoubleSide});m.onBeforeCompile=s=>{s.vertexShader='attribute vec3 hcol;varying vec3 vH;varying vec2 vHu;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvH=hcol;vHu=uv;');
@@ -10,14 +10,13 @@ const gearMat=n=>mk(n,()=>new THREE.MeshStandardMaterial({vertexColors:true,roug
 const teamMat=c=>mk('team'+c,()=>new THREE.MeshStandardMaterial({color:c,vertexColors:true,roughness:.5}));
 function geo(g){if(!g.userData.ok){g.userData.ok=1;if(g.attributes.color){const c=g.attributes.color;const a=new Float32Array(c.count*3);for(let i=0;i<c.count;i++){a[i*3]=c.getX(i);a[i*3+1]=c.getY(i);a[i*3+2]=c.getZ(i)}g.setAttribute('hcol',new THREE.BufferAttribute(a,3))}}return g}
 function stickGeo(n){return mk('sg'+n,()=>{const o=A.props[n],L=[];o.traverse(c=>{if(c.isMesh){const g=c.geometry.clone();g.rotateX(Math.PI/2);L.push(g)}});return L})}
-/** crosse en bois clair, comme les vraies : fil du bois, bouchon et modèle à la couleur du club, écriture sur la lame */
+/** crosse en bois clair, comme les vraies : fil du bois, bouchon et modèle à la couleur du club */
 function stickMat(team){const col=team?team.colors[0]:'#c4182b',k2=team?team.colors[1]:'#fff';return mk('sm'+col+k2,()=>{const W=1024,H=128,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');let s=7;const R=()=>(s=(s*16807)%2147483647)/2147483647;
   g.fillStyle='#dfb989';g.fillRect(0,0,W,H);for(let i=0;i<150;i++){const y=R()*H,x=R()*W,l=150+R()*600;g.strokeStyle=R()<.5?`rgba(150,98,48,${.10+R()*.16})`:`rgba(255,232,196,${.10+R()*.2})`;g.lineWidth=.6+R()*1.6;g.beginPath();g.moveTo(x-l/2,y);g.quadraticCurveTo(x,y+(R()-.5)*7,x+l/2,y+(R()-.5)*3);g.stroke()}
   const v=(x,a)=>{const n=parseInt(x.slice(1),16);return((n>>16)*.3+(n>>8&255)*.59+(n&255)*.11)>a},cap=/^#[0-9a-f]{6}$/i.test(col)&&v(col,215)?k2:col;
   // deux faces : la face basse se lit de la pointe vers le manche, la face haute du manche vers la pointe
   for(const up of[0,1]){const y=up?32:96,X=u=>up?u*W:(1-u)*W,a=X(0),b=X(.028);g.fillStyle=cap;g.fillRect(Math.min(a,b),up?0:64,Math.abs(a-b),64);
-    g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.font='italic 800 36px "Barlow Condensed",sans-serif';g.lineWidth=7;g.strokeStyle='#14110e';g.save();g.translate(X(.645),y+1);g.scale(-1,1);g.strokeText('RINK PRO',0,0);g.fillStyle=cap;g.fillText('RINK PRO',0,0);g.restore();
-    if(REEL){g.font='700 27px Barlow,sans-serif';g.fillStyle='#241a12';g.save();g.translate(X(.875),y+1);g.scale(-1,1);[...'AZEMAD'].forEach((q,i)=>g.fillText(q,(i-2.5)*25,0));g.restore()}}
+    g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.font='italic 800 36px "Barlow Condensed",sans-serif';g.lineWidth=7;g.strokeStyle='#14110e';g.save();g.translate(X(.645),y+1);g.scale(-1,1);g.strokeText('RINK PRO',0,0);g.fillStyle=cap;g.fillText('RINK PRO',0,0);g.restore();}
   const t=new THREE.CanvasTexture(c);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return new THREE.MeshStandardMaterial({map:t,roughness:.42})})}
 let blobT=null;const blob=()=>blobT||(blobT=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),G=g.createRadialGradient(64,64,4,64,64,62);G.addColorStop(0,'rgba(0,0,0,.62)');G.addColorStop(.5,'rgba(0,0,0,.25)');G.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=G;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})());
 export class Character{
