@@ -58,12 +58,12 @@ export class Brain{
   drive(p){const k=p.wait?.42:1;p.want.x=p.plan.x*k;p.want.z=p.plan.z*k;p.want.sprint=!!p.plan.sprint;p.want.face=null;if(p.pressBy&&p.shield)p.sideWish=this.m.sideAway(p,p.pressBy)}
   // --------------------------------------------------------------- sans ballon, attaque
   /** places de l'équipe : chacun prend la plus proche ; le passeur coupe vers la cage, les autres comblent le vide */
-  spots(dt,lead){const m=this.m,t=this.t,dir=t.dir,F=FORM[t.tactics.form]||FORM.losange,b=m.ball,u=b.x*dir,field=t.on.filter(p=>!p.gk),can=p=>!p.human&&p!==lead&&p.fallT<=0&&p.x*dir>5&&!field.some(q=>q.cutT>0);
+  spots(dt,lead){const m=this.m,t=this.t,dir=t.dir,F=FORM[t.tactics.form]||FORM.carre,b=m.ball,u=b.x*dir,field=t.on.filter(p=>!p.gk),can=p=>!p.human&&p!==lead&&p.fallT<=0&&p.x*dir>5&&!field.some(q=>q.cutT>0);
     for(const p of field)if(p.cutT>0){p.cutT-=dt;if(p===lead||p.human||!p.tgt||hyp(p.tgt[0]-p.x,p.tgt[1]-p.z)<.8)p.cutT=0}
     const cut=(p,T,z)=>{p.cutT=T;p.tgt=[15.5*dir,z];this.cutW=2.6+2.6*m.rand();this.spT=0},back=p=>!field.some(q=>q!==p&&q!==lead&&q.x*dir<p.x*dir+1);
     if(lead!==this.lead){const a=this.lead;this.lead=lead;this.spT=0;if(a&&lead&&a.team===t&&!a.gk&&u>5&&u<14.5&&can(a)&&m.rand()<.42)cut(a,1.7,clamp(lead.z*.25,-1.3,1.3))}   // passe et va
     this.cutW-=dt;if(this.cutW<0&&u>6){const L=field.filter(p=>can(p)&&!back(p)&&p.x*dir<14.2);let c=null,bd=1.4;for(const p of L){let e=9;for(const o of t.opp.on)if(!o.gk)e=Math.min(e,hyp(o.x-p.x,o.z-p.z));if(e>bd){bd=e;c=p}}if(c)cut(c,1.7,-Math.sign(c.z||1)*(.4+m.rand()));else this.cutW=.8}
-    this.spT-=dt;if(this.spT>0)return;this.spT=.25;const shift=clamp(u-8.5,-17,0),pos=F.map((q,j)=>[clamp(q[0]+shift*(j===3?.62:.86)+this.risk*.6,-18.6,18.4)*dir,clamp(q[1]*(shift<-6?1.12:1),-9,9)]);
+    this.spT-=dt;if(this.spT>0)return;this.spT=.25;const shift=clamp(u-8.5,-17,0),pos=F.map((q,j)=>[clamp(q[0]+shift*(q[0]>13?.62:.86)+this.risk*.6,-18.6,18.4)*dir,clamp(q[1]*(shift<-6?1.12:1),-9,9)]);
     let free=[0,1,2,3];if(lead&&!lead.gk){const d=j=>hyp(pos[j][0]-lead.x,pos[j][1]-lead.z)-(j===this.used?2.6:0);this.used=free.slice().sort((a,b)=>d(a)-d(b))[0];free=free.filter(j=>j!==this.used)}
     const ps=field.filter(p=>p!==lead&&!(p.cutT>0)),low=Math.min(...free.map(j=>F[j][0])),R=match(ps,free.length,(p,k)=>{const j=free[k];return hyp(pos[j][0]-p.x-p.vx*.3,pos[j][1]-p.z-p.vz*.3)-(p.slotK===j?2.6:0)-(F[j][0]===low?4:0)});ps.forEach((p,i)=>{p.slotK=R[i]>=0?free[R[i]]:null;p.home=p.slotK!=null?pos[p.slotK]:[p.x,p.z]})}
   support(p,dt){const m=this.m,t=this.t,o=t.opp,b=m.ball,own=m.owner||this.lead;p.think-=dt;if(p.cutT>0)p.role='cut';else if(p.think<=0||!p.tgt||p.role==='cut'){p.role='spot';p.think=.30+.25*m.rand();const[hx,hz]=p.home||[p.x,p.z];let bs=-9,bt=null;
