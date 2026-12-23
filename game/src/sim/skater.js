@@ -16,12 +16,13 @@ export class Skater{
     const back=w.face!=null&&m>.05&&Math.cos(wrap(Math.atan2(wx,wz)-this.h))<-.25, side=w.face!=null; const lim=vm*(back?.74:side?.86:1);
     const s=this.speed(),dx=wx*lim-this.vx,dz=wz*lim-this.vz; let ux=wx,uz=wz; if(s>.4){ux=this.vx/s;uz=this.vz/s}else if(m>.01){ux=wx/m;uz=wz/m}
     let al=dx*ux+dz*uz,lx=dx-al*ux,lz=dz-al*uz; const agi=this.a.acc*.01;
-    const amax=(4.2+3.8*agi)*(1-.55*Math.min(1,s/(vm*1.08)))+1.2, bmax=w.brake?12:m<.05?3.2:8.5+2*agi, gmax=(9.5+4.5*agi)*(hasBall?.93:1);
+    const hu=this.human?1:0; // joueur tenu au doigt : départs, arrêts et virages plus francs
+    const amax=((4.2+3.8*agi)*(1-.55*Math.min(1,s/(vm*1.08)))+1.2)*(1+.55*hu), bmax=w.brake?12:m<.05?(hu?8.5:3.2):8.5+2*agi+4*hu, gmax=(9.5+4.5*agi)*(hasBall?.93:1)*(1+.45*hu);
     al=clamp(al,-bmax*dt,amax*dt); const l=hyp(lx,lz),lk=l>0?Math.min(1,gmax*dt/l):0; this.vx+=ux*al+lx*lk;this.vz+=uz*al+lz*lk;
     const latA=(lx*lk*Math.cos(this.h)-lz*lk*Math.sin(this.h))/dt; this.lean+=(clamp(latA/11,-1,1)-this.lean)*Math.min(1,7*dt);
     this.braking=w.brake&&s>2.2||(s>3&&(wx*ux+wz*uz)<-.35);
     let th=w.face; if(th==null&&s>.5)th=Math.atan2(this.vx,this.vz); if(th==null&&m>.05)th=Math.atan2(wx,wz); if(m>.3&&w.face==null)th=Math.atan2(this.vx*.55+wx*s*.45+wx*.4,this.vz*.55+wz*s*.45+wz*.4);
-    if(th!=null&&!(this.act&&this.act.lock)){const rate=(8.5+3*agi)*(1-.35*Math.min(1,s/8));this.h=wrap(this.h+clamp(wrap(th-this.h)*9,-rate,rate)*dt)}
+    if(th!=null&&!(this.act&&this.act.lock)){const rate=(8.5+3*agi)*(1+.3*hu)*(1-.35*Math.min(1,s/8));this.h=wrap(this.h+clamp(wrap(th-this.h)*9,-rate,rate)*dt)}
     const run=w.sprint&&s>vm*.55; this.stam=clamp(this.stam+(run?-.020*(1.35-this.a.end*.008):.0075)*dt,0.05,1);
     this.integrate(dt)}
   integrate(dt){this.x+=this.vx*dt;this.z+=this.vz*dt;this.phase+=dt*(.35+this.speed()*.115);this.bound()}

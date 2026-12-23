@@ -1,6 +1,6 @@
 // Vrais clubs français, saison 2026-2027. Source : résultats publics de la FFRS (rolskanet.fr), N1 Élite et Nationale 2.
 // Effectifs : toutes les feuilles de match de la saison (N1 Élite 1re à 8e journée, Nationale 2 1re à 9e). Présent à au moins 40 % des matchs : équipe première ; sinon : réserve.
-// Repris tels quels : clubs, noms, numéros, gardiens. Estimés pour le jeu : postes, notes, âges, tailles, visages, motifs de maillot.
+// Repris tels quels : clubs, noms, numéros, gardiens. Notes : calculées sur les vraies statistiques (stats.js, world.js:rate). Estimés pour le jeu : postes, âges, tailles, visages, motifs de maillot.
 // SPRS Ploufragan : postes et départs (Couvé, Gual Prats) donnés par un joueur du club, pas par les feuilles.
 // Logos : assets/logos (marques des clubs, prises sur rolskanet.fr et hoqueipatins.pt) ; aucune photo.
 // REEL=false remet clubs, joueurs et écussons fictifs partout ; à utiliser, sans le dossier assets/logos, pour une version sans accord des clubs.

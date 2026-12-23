@@ -14,9 +14,9 @@ export const RULES={
   WALL:3,                                 // distance réglementaire 3 m (art. 27)
   EXEC:5,SHOOTOUT:5};
 export const DIFF={                       // niveaux de difficulté
-  debutant:  {n:'Débutant',  react:.42,think:.34,err:1.7,press:.45,poke:.45,gk:.80,speed:.92,read:.35},
-  amateur:   {n:'Amateur',   react:.32,think:.27,err:1.35,press:.65,poke:.65,gk:.90,speed:.96,read:.55},
-  pro:       {n:'Professionnel',react:.24,think:.20,err:1.0,press:.85,poke:.85,gk:1.0,speed:1.0,read:.75},
+  debutant:  {n:'Débutant',  react:.42,think:.34,err:2.3,press:.40,poke:.45,gk:.72,speed:.88,read:.35,help:1},
+  amateur:   {n:'Amateur',   react:.32,think:.27,err:1.55,press:.6,poke:.65,gk:.90,speed:.94,read:.55,help:.6},
+  pro:       {n:'Professionnel',react:.24,think:.20,err:1.0,press:.85,poke:.85,gk:1.0,speed:.99,read:.75,help:.25},
   mondial:   {n:'Classe mondiale',react:.17,think:.15,err:.78,press:1.0,poke:1.0,gk:1.07,speed:1.03,read:.9},
   legende:   {n:'Légende',   react:.11,think:.11,err:.6,press:1.15,poke:1.2,gk:1.13,speed:1.06,read:1}};
 export const clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,t)=>a+(b-a)*t, hyp=Math.hypot;
