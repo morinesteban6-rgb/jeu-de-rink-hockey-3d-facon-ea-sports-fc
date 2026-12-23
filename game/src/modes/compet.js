@@ -16,9 +16,11 @@ export const fixtureOf=(c,t)=>{const r=round(c);return r&&r.m.find(m=>(m.h===t||
 export const alive=(c,t)=>{if(c.done||!c.teams.includes(t))return false;if(c.type==='league')return true;for(let i=c.rounds.length-1;i>=0;i--){const R=c.rounds[i];if(!R.ko){return i>=c.cur||false}const m=R.m.find(m=>m.h===t||m.a===t);if(!m)return false;return!m.s||winnerOf(m)===t}return true};
 export const winnerOf=m=>!m.s?null:m.s[0]>m.s[1]?m.h:m.s[1]>m.s[0]?m.a:m.so?(m.so[0]>m.so[1]?m.h:m.a):null;
 const pois=(l,r)=>{let k=0,p=Math.exp(-l),s=p,u=r();while(u>s&&k<14){k++;p*=l/k;s+=p}return k};
+/** score d'un match simulé, d = écart de force : sept fois sur dix c'est serré (3-2, 2-1, 2-0), sinon une équipe s'envole (5-0, 7-1) */
+export function drawScore(d,r){if(r()<.22){const a=pois(5.9,r),b=pois(.8,r);return r()<1/(1+Math.exp(-d*.3))?[a,b]:[b,a]}const k=Math.exp(d*.045);return[pois(1.95*k,r),pois(1.95/k,r)]}
 export function strength(team){const g=team.squad.filter(p=>p.pos==='G').sort((a,b)=>b.ovr-a.ovr)[0],f=team.squad.filter(p=>p.pos!=='G').sort((a,b)=>b.ovr-a.ovr).slice(0,8);const s=(f.slice(0,4).reduce((x,p)=>x+p.ovr,0)*.65+f.slice(4).reduce((x,p)=>x+p.ovr,0)*.35*4/Math.max(1,f.length-4))/4;return s*.78+(g?g.ovr:50)*.22}
 /** résultat simulé d'un match non joué, avec buteurs */
-export function simMatch(c,m,W,r,ko){const H=W[m.h],A=W[m.a],d=strength(H)-strength(A)+(c.neutral||round(c)?.neutral?0:1.6),k=.052;const x=pois(3.9*Math.exp(d*k),r),y=pois(3.9*Math.exp(-d*k),r);m.s=[x,y];if(ko&&x===y){if(r()<.45){m.s[r()<.5+d*.02?0:1]++;m.ot=true}else{let a=0,b=0;do{a=pois(1.6,r);b=pois(1.6,r)}while(a===b||a>5||b>5);m.so=[a,b]}}credit(c,H,m.s[0],r);credit(c,A,m.s[1],r);return m}
+export function simMatch(c,m,W,r,ko){const H=W[m.h],A=W[m.a],d=strength(H)-strength(A)+(c.neutral||round(c)?.neutral?0:1.6),[x,y]=drawScore(d,r);m.s=[x,y];if(ko&&x===y){if(r()<.45){m.s[r()<.5+d*.02?0:1]++;m.ot=true}else{let a=0,b=0;do{a=pois(1.6,r);b=pois(1.6,r)}while(a===b||a>5||b>5);m.so=[a,b]}}credit(c,H,m.s[0],r);credit(c,A,m.s[1],r);return m}
 function credit(c,T,n,r){const f=T.squad.filter(p=>p.pos!=='G'),w=f.map(p=>Math.pow(p.attr.tir*(p.pos==='A'?1.12:p.pos==='D'?.86:1)/60,6)),s=w.reduce((a,b)=>a+b,0);for(let i=0;i<n;i++){let u=r()*s,j=0;while(j<f.length-1&&(u-=w[j])>0)j++;c.sc[f[j].id]=(c.sc[f[j].id]||0)+1}}
 /** termine le tour courant : simule les autres rencontres puis génère le suivant */
 export function finishRound(c,W,r=Math.random){const R=round(c);if(!R)return;for(const m of R.m)if(!m.s)simMatch(c,m,W,r,R.ko);c.cur++;

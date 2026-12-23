@@ -86,7 +86,7 @@ export class Brain{
   // --------------------------------------------------------------- défense
   assign(chaser){const m=this.m,t=this.t,o=t.opp,gx=-GOAL.X*t.dir,own=m.owner,ds=t.on.filter(p=>!p.gk&&!p.chg&&p!==chaser&&p.fallT<=0&&!(p.human&&!(own&&hyp(p.x-own.x,p.z-own.z)<2.6))),th=o.on.filter(q=>!q.gk).sort((a,b)=>hyp(a.x-gx,a.z)-hyp(b.x-gx,b.z));for(const p of ds)p.mark=null;const free=new Set(ds);
     // un défenseur par attaquant, au moindre trajet, côté but ; on garde son joueur tant que l'échange n'apporte rien
-    const T=th.slice(0,Math.max(ds.length,own&&own.team===o?1:0));if(own&&own.team===o&&!own.gk&&!T.includes(own))T[T.length-1]=own;const R=match(ds,T.length,(p,j)=>{const q=T[j],dx=gx-q.x,l=hyp(dx,q.z)||1,k=Math.min(1.2,l*.3),d=hyp(p.x-q.x-dx/l*k,p.z-q.z+q.z/l*k);return d*(q===own?1.5:1)-(p.lastMark===q?1.5:0)});
+    const T=th.slice(0,Math.max(ds.length,own&&own.team===o?1:0));if(own&&own.team===o&&!own.gk&&!T.includes(own))T[T.length-1]=own;const R=match(ds,T.length,(p,j)=>{const q=T[j],dx=gx-q.x,l=hyp(dx,q.z)||1,k=Math.min(1.2,l*.3),d=hyp(p.x-q.x-dx/l*k,p.z-q.z+q.z/l*k);return d*(q===own?1.5:1)+(q===own&&l<9&&((p.x-q.x)*dx-(p.z-q.z)*q.z)/l<-.2?2.2*t.diff.press:0)-(p.lastMark===q?1.5:0)});
     let i=0;ds.forEach((p,n)=>{const q=R[n]>=0?T[R[n]]:null;p.press=!!q&&q===own;p.mark=q;if(q)p.lastMark=q;else p.zoneI=i++})}
   defend(p,dt,D){const m=this.m,t=this.t,b=m.ball,gx=-GOAL.X*t.dir,q=p.mark,f=Math.atan2(b.x-p.x,b.z-p.z);
     if(q&&p.press){const dx=gx-q.x,dz=-q.z*.85,l=hyp(dx,dz)||1,u=q.x*-t.dir,high=clamp((u+17)/20,0,1);        // u : profondeur vers notre but
@@ -94,7 +94,7 @@ export class Brain{
       go(p,tx,tz,{sprint:d>3.2,face:d<4?Math.atan2(q.x-p.x,q.z-p.z):null});const bd=hyp(b.x-p.x,b.z-p.z);
       if(q.act&&q.act.kind==='shot'&&q.act.t<q.act.ev&&d<4.5&&!p.act&&m.rand()<dt*7*D.press*(p.a.def*.01)){m.block(p);return}
       if(bd<1.65&&!p.act&&p.cool<=0){const open=q.shield?.4:1;if(m.rand()<dt*2.3*D.poke*open*(.5+p.a.def*.007)*(q.act?1.6:1))m.poke(p)}return}
-    if(q){const zone=t.tactics.def==='zone',danger=clamp((q.x*-t.dir+2)/14,0,1);let k=lerp(.36,.12,danger)+(zone?.07:0);const px=q.x+q.vx*.22,pz=q.z+q.vz*.22;let tx=lerp(px,gx,k),tz=lerp(pz,0,k*.9);const bx=b.x-tx,bz=b.z-tz,bl=hyp(bx,bz)||1;const sh=Math.min(.65,bl*.12);tx+=bx/bl*sh;tz+=bz/bl*sh;
+    if(q){const zone=t.tactics.def==='zone',danger=clamp((q.x*-t.dir+2)/14,0,1);const gl=hyp(gx-q.x,q.z)||1;let k=Math.max(lerp(.36,.12,danger)+(zone?.07:0),danger>.6?Math.min(.5,(gl>7?1.9:1.05)*Math.min(1,D.press*1.15)/gl):0);const px=q.x+q.vx*.22,pz=q.z+q.vz*.22;let tx=lerp(px,gx,k),tz=lerp(pz,0,k*.9);const bx=b.x-tx,bz=b.z-tz,bl=hyp(bx,bz)||1;const sh=Math.min(.65,bl*.12);tx+=bx/bl*sh;tz+=bz/bl*sh;
       const d=hyp(tx-p.x,tz-p.z);go(p,tx,tz,{sprint:d>1.9,face:d<3.5?f:null});return}
     const z=ZONE[(p.zoneI||0)%4],ub=clamp(b.x*-t.dir,-6,17),sh=clamp((ub-9)*.35,-6,0);go(p,-(z[0]+sh)*t.dir,z[1]+b.z*.28,{sprint:hyp(p.x-gx,p.z)>9,face:hyp(p.x-gx,p.z)<9?f:null})}
 }
