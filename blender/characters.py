@@ -129,19 +129,32 @@ def rbox(c,size,R=np.eye(3),bev=.25,n=3):
 def mirror(V): return V*np.array([-1,1,1])
 def flip(F): return [f[::-1] for f in F]
 
+def split(buf,V,F,W,cls,styles):
+    """une même surface en plusieurs matières à bords nets ; cls : numéro de style par face"""
+    for q,(c,m) in enumerate(styles):
+        fs=[f for f,k in zip(F,cls) if k==q]
+        if not fs: continue
+        u=sorted({i for f in fs for i in f}); r={i:n for n,i in enumerate(u)}; buf.add(V[u],[[r[i] for i in f] for f in fs],c,W[u],m)
 def skate(buf,J,colors,gk=False):
     """patin « quad » : botte lacée, platine alu, 2 trucks, 4 roues, frein avant"""
     boot,accent,wheel=colors
     for s,sx in (('l',1),('r',-1)):
         ank=J[f'foot_{s}'][0].copy(); toe=J[f'foot_{s}'][1]; d=toe-ank; d[2]=0; d/=np.linalg.norm(d); X=np.array([-d[1],d[0],0])*1.; z0=LIFT; cx=ank+0; cx[2]=0
         def pt(f,l,z): return cx+d*f+X*l+np.array([0,0,z])
-        n=20; an=np.arange(n)*2*math.pi/n; rings=[]
-        for z,ft,bk,wd in [(0,.186,-.070,.040),(.004,.194,-.077,.047),(.03,.194,-.079,.050),(.052,.176,-.078,.048),(.07,.135,-.075,.044),(.09,.095,-.071,.041),(.115,.070,-.068,.040),(.15,.060,-.068,.042),(.185,.060,-.073,.046),(.19,.052,-.066,.040),(.17,.048,-.06,.036)]:
+        n=36; an=np.arange(n)*2*math.pi/n; rings=[]; pro=[(0,.186,-.070,.040),(.004,.194,-.077,.047),(.03,.194,-.079,.050),(.052,.176,-.078,.048),(.07,.135,-.075,.044),(.09,.095,-.071,.041),(.115,.070,-.068,.040),(.15,.060,-.068,.042),(.172,.062,-.074,.046),(.178,.054,-.067,.040),(.16,.048,-.06,.036)]; Q=[]
+        for a_,b_ in zip(pro[:-1],pro[1:]): Q+=[tuple(np.array(a_)*(1-t)+np.array(b_)*t) for t in (0,.5)]
+        for z,ft,bk,wd in Q+[pro[-1]]:
             c=(ft+bk)/2; h=(ft-bk)/2; co=np.cos(an); si=np.sin(an); w=wd*(1+.10*np.clip(co,0,1)*(z<.06)); e=.86
             rings.append(np.array([pt(c+h*np.sign(a)*abs(a)**e,ww*np.sign(b)*abs(b)**e,z0+z) for a,b,ww in zip(co,si,w)]))
         V,F=loft(rings); W=np.zeros((len(V),len(BONES))); k=sstep(z0+.12,z0+.19,V[:,2]); W[:,BONES.index(f'foot_{s}')]=1-k*.6; W[:,BONES.index(f'calf_{s}')]=k*.6
-        C=np.tile(np.array(boot),(len(V),1)); stripe=(np.abs((V-cx)@X)>.034)&(np.abs((V-cx)@d-.02+(V[:,2]-z0)*.6)<.022)&(V[:,2]<z0+.1); C[stripe]=accent
-        C[V[:,2]>z0+.182]=(.03,.03,.03); buf.add(V,F,C,W)
+        cls=[]
+        for q,f_ in enumerate(F):                                                      # coutures le long du maillage : bords nets
+            p=V[f_].mean(0)-cx; h=p[2]-z0; co=math.cos((q%n+.5)*2*math.pi/n)
+            if q>=n*(len(rings)-1) or h>.160 or (h>.095 and co>.86): cls.append(1)     # col et languette
+            elif co>.90 and h<.075 or co<-.90 and h<.10: cls.append(1)                 # bout et talon renforcés
+            elif .010<h<.095 and (.28<co<.44 or -.10<co<.08): cls.append(2)            # bandes latérales
+            else: cls.append(0)
+        split(buf,V,F,W,cls,[((1,1,1),2) if not gk else (boot,0),((.05,.05,.055),0),(accent,0)])
         ft=f'foot_{s}'
         for i in range(6):                                              # lacets
             f=.135-.0165*i; z=.066+.0145*i if i<3 else .108+.021*(i-3); f=[.128,.108,.090,.077,.069,.063][i]; z=[.080,.093,.106,.122,.142,.163][i]; V,F=rbox(pt(f,0,z0+z),(.010,.050,.005),np.stack([d,X,[0,0,1]],1),.4,1); buf.add(V,F,(.85,.85,.85),ft)
@@ -263,51 +276,58 @@ def main():
             R=np.stack([f,sd,n],1)
             if not gk:
                 for k in range(4):
-                    for j in range(2): c=h+f*(.030+.030*j)+sd*(-.030+.020*k+.0)+n*(.030-.004*abs(k-1.5)); Vb,Fb=rbox(c,(.027,.018,.016),R,.45,1); buf.add(Vb,Fb,(1,1,1) if (j==0) else (.06,.06,.065),f'hand_{s}',2 if j==0 else 0)
-                a=J[f'lowerarm_{s}'][0]; d=(h-a)/np.linalg.norm(h-a); Vb,Fb=cyl(h-d*.065,h+d*.012,.040,.036,16,.1); buf.add(Vb,Fb,(1,1,1),f'hand_{s}',2)
+                    for j in range(3): c=h+f*(.012+.027*j)+sd*(-.030+.020*k)+n*(.029-.004*abs(k-1.5)); Vb,Fb=rbox(c,(.025,.0185,.018),R,.55,1); buf.add(Vb,Fb,(.075,.075,.082),f'hand_{s}')
+                a=J[f'lowerarm_{s}'][0]; d=(h-a)/np.linalg.norm(h-a)
+                Vb,Fb=cyl(h-d*.095,h+d*.012,.046,.037,18,.12); buf.add(Vb,Fb,(.04,.04,.045),f'lowerarm_{s}')
+                Vb,Fb=cyl(h-d*.042,h-d*.022,.0435,.0415,18,.08); buf.add(Vb,Fb,(.13,.13,.14),f'lowerarm_{s}')
+                for k in range(2): Vb,Fb=rbox(h-d*(.030+.036*k)+n*(.038+.003*k),(.030,.052,.014),np.stack([d,np.cross(n,d),n],1),.5,1); buf.add(Vb,Fb,(.075,.075,.082),f'lowerarm_{s}')
             else:
-                c=h+f*.055+n*.035; Vb,Fb=rbox(c,(.24,.19,.050),R,.35,3); buf.add(Vb,Fb,(1,1,1),f'hand_{s}',2)
-                for k in range(-1,2): Vb,Fb=rbox(c+n*.026+f*(k*.07),(.052,.165,.014),R,.35,2); buf.add(Vb,Fb,(.92,.92,.94),f'hand_{s}')
-                a=J[f'lowerarm_{s}'][0]; d=(h-a)/np.linalg.norm(h-a); Vb,Fb=cyl(h-d*.15,h+d*.01,.060,.050,16,.12); buf.add(Vb,Fb,(.05,.05,.055),f'lowerarm_{s}')
-    G=Buf(); skate(G,J,((.035,.035,.04),(.85,.85,.88),(.78,.78,.74))); gloves(G,None)
+                c=h+f*.030+n*.036; Vb,Fb=rbox(c,(.34,.205,.062),R,.28,3); buf.add(Vb,Fb,(.035,.035,.04),f'hand_{s}')
+                Vb,Fb=rbox(c+f*.022+n*.026,(.25,.165,.022),R,.28,2); buf.add(Vb,Fb,(.055,.055,.06),f'hand_{s}')
+                Vb,Fb=rbox(c-f*.128+n*.003,(.026,.209,.064),R,.28,2); buf.add(Vb,Fb,(.86,.86,.88),f'hand_{s}')
+                a=J[f'lowerarm_{s}'][0]; d=(h-a)/np.linalg.norm(h-a); Vb,Fb=cyl(a+d*.05,h-d*.02,.066,.056,18,.2); buf.add(Vb,Fb,(.045,.045,.05),f'lowerarm_{s}')
+                Vb,Fb=rbox(a-n*0+np.array([0,.012,0]),(.112,.112,.15),np.eye(3),.8,3); buf.add(Vb,Fb,(.05,.05,.055),f'lowerarm_{s}')
+    G=Buf(); skate(G,J,((1,1,1),(.05,.05,.055),(.10,.10,.11))); gloves(G,None)
     kn=np.zeros(len(v0))
     for s in 'lr':
         k=J[f'calf_{s}'][0]; r=v0-k; m=(x>0)==(s=='l'); an=np.arctan2(r[:,0],-(r[:,1]-.02)); kn[m]=(np.exp(-(an/.8)**2))[m]
-        sel=isb&m&(np.abs(z-k[2]-.005)<.085)&(legw>.5); V,F,w,bd,_=shell_from_body(H,W,v0,sel,.010+.022*kn*np.exp(-((z-k[2])/.06)**2),2); c=np.tile([.05,.05,.055],(len(V),1)); G.add(V,F,c,w)
-        for dz in (-.028,.028): Vb,Fb=rbox(k+[0,-.071,dz],(.078,.022,.046),np.eye(3),.5,3); wv=np.zeros((len(Vb),len(BONES))); wv[:,BI(f'calf_{s}')]=.5; wv[:,BI(f'thigh_{s}')]=.5; G.add(Vb,Fb,(.09,.09,.10),wv)
+        sel=isb&m&(np.abs(z-k[2]-.012)<.115)&(legw>.5); V,F,w,bd,_=shell_from_body(H,W,v0,sel,.010+.022*kn*np.exp(-((z-k[2])/.06)**2),2); c=np.tile([.05,.05,.055],(len(V),1)); G.add(V,F,c,w)
+        def both(Vb): wv=np.zeros((len(Vb),len(BONES))); wv[:,BI(f'calf_{s}')]=.5; wv[:,BI(f'thigh_{s}')]=.5; return wv
+        for c_,sz,col in [((0,-.050,.002),(.140,.105,.180),(.045,.045,.05)),((0,-.066,.004),(.108,.092,.138),(.085,.085,.092)),((0,-.080,.004),(.070,.076,.092),(.05,.05,.055))]: Vb,Fb=rbox(k+np.array(c_),sz,np.eye(3),.85,5); G.add(Vb,Fb,col,both(Vb))
     objs.append(G.mesh('gear_field',arm,[gear,metal,team]))
     print('--- gardien')
-    G=Buf(); skate(G,J,((.05,.05,.055),(.85,.85,.88),(.25,.25,.27)),gk=True); gloves(G,None,True)
-    for s,sx in (('l',1),('r',-1)):               # jambières réglementaires 65 cm × 30 → 25 cm × 5 cm
+    G=Buf(); sel=isb&(armw>=.5)&(tt>.45)&(wd('hand_l','hand_r')<.6); V,F,w,bd,_=shell_from_body(H,W,v0,sel,np.full(len(v0),.017),2); G.add(V,F,(.04,.04,.045),w); skate(G,J,((.05,.05,.055),(.16,.16,.17),(.10,.10,.11)),gk=True); gloves(G,None,True)
+    for s,sx in (('l',1),('r',-1)):               # jambières : planches plates et lisses, genou rond au-dessus
         k=J[f'calf_{s}'][0]; a=J[f'foot_{s}'][0]; cz=f'calf_{s}'; ax=(k-a)/np.linalg.norm(k-a); R=np.stack([[1,0,0]-ax*ax[0],-np.cross([1,0,0]-ax*ax[0],ax),ax],1); R/=np.linalg.norm(R,axis=0)
         base=a-ax*.045; rings=[]; n=24; an=np.arange(n)*2*math.pi/n
-        for t,w_,dp in [(0,.110,.030),(.02,.125,.040),(.25,.132,.044),(.5,.1375,.046),(.75,.146,.046),(.97,.150,.042),(1,.135,.030)]:
+        for t,w_,dp in [(0,.112,.036),(.015,.122,.048),(.25,.126,.050),(.5,.130,.050),(.75,.134,.050),(.985,.136,.048),(1,.126,.036)]:
             sg=lambda q,e:np.sign(q)*np.abs(q)**e
-            rings.append(base+ax*(.65*t)+np.outer(sg(np.cos(an),.45)*w_,R[:,0])+np.outer(sg(np.sin(an),.6)*dp/2-.095-.012*np.cos(an)**2*-1,-R[:,1]*-1))
-        V,F=loft(rings); G.add(V,F,(1,1,1),cz,2)
-        for q in range(5): 
-            for l in (-1,0,1): Vb,Fb=rbox(base+ax*(.08+.122*q)+R[:,0]*(l*.083)-R[:,1]*-1*(-.121),(.072,.018,.108),R,.35,1); G.add(Vb,Fb,(.93,.93,.95) if l else (1,1,1),cz,0 if l else 2)
-        for q in (.15,.38,.55): Vb,Fb=cyl(base+ax*q+R[:,1]*.0,base+ax*(q+.03),.068,n=16); G.add(Vb,Fb,(.05,.05,.05),cz)
+            rings.append(base+ax*(.51*t)+np.outer(sg(np.cos(an),.30)*w_,R[:,0])+np.outer(sg(np.sin(an),.45)*dp/2-.095,-R[:,1]*-1))
+        V,F=loft(rings); G.add(V,F,(.035,.035,.04),cz)
+        for q,hh,col,mt in [(.245,.40,(.055,.055,.06),0),(.40,.012,(1,1,1),2),(.105,.012,(1,1,1),2)]: Vb,Fb=rbox(base+ax*q-R[:,1]*-1*(-.121 if mt==0 else -.127),(.215,.012,hh),R,.25,2); G.add(Vb,Fb,col,cz,mt)
+        Vb,Fb=rbox(k+[0,-.062,.045],(.190,.155,.200),np.eye(3),.75,5); wv=np.zeros((len(Vb),len(BONES))); wv[:,BI(f'calf_{s}')]=.5; wv[:,BI(f'thigh_{s}')]=.5; G.add(Vb,Fb,(.06,.06,.065),wv)
+        for q in (.15,.36): Vb,Fb=cyl(base+ax*q+R[:,1]*.0,base+ax*(q+.03),.068,n=16); G.add(Vb,Fb,(.05,.05,.05),cz)
         # protège-cuisses
         th=J[f'thigh_{s}'][0]; d=(k-th)/np.linalg.norm(k-th); c=th+d*.27+np.array([0,-.10,0]); Vb,Fb=rbox(c,(.19,.045,.30),np.eye(3),.4,3); G.add(Vb,Fb,(.06,.06,.065),f'thigh_{s}')
     # casque + grille
-    hc=(J['head'][0]+[0,0,.09]); er=np.array([0,-.012,.0]); n=24; U=np.linspace(-.62,math.pi/2,10); hV=[];hF=[]
-    T=np.arange(n)*2*math.pi/n
-    for u in U: hV.append(np.stack([np.cos(u)*np.cos(T)*.112,np.cos(u)*np.sin(T)*.135-.004,np.sin(u)*.150*np.ones(n)],1)+hc+er)
-    hV=np.concatenate(hV)
-    for i in range(len(U)-1):
-        for j in range(n):
-            q=[i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j]; c=hV[q].mean(0)-hc
-            if c[1]<-.055 and c[2]<.060 : continue
-            hF.append(q)
-    hV2=(hV-hc)*.93+hc; k=len(hV); G.add(np.concatenate([hV,hV2]),hF+[[i+k for i in f[::-1]] for f in hF],(1,1,1),'head',2)
-    def tube(path,r,c,m=1):
-        for a,b in zip(path[:-1],path[1:]): Vb,Fb=cyl(a,b,r,n=5,bev=0); G.add(Vb,Fb,c,'head',m)
-    gp=lambda ang,h:hc+np.array([math.sin(ang)*.116,-math.cos(ang)*.150-.012-.018*math.cos(ang)*(1 if h<.0 else .6),h])
-    for h in (.058,.032,.006,-.022,-.050,-.078): tube([gp(a,h) for a in np.linspace(-1.12,1.12,8)],.0026,(.85,.86,.9))
-    for a in (-1.12,-.62,-.22,.22,.62,1.12): tube([gp(a,h) for h in np.linspace(.060,-.080,4)],.0026,(.85,.86,.9))
-    objs.append(G.mesh('gear_gk',arm,[gear,metal,team]))
-    objs.append(garment('gk_shirt',H,W,vs,J,arm,body,'shirt',isb&(torso|(armw>=.5)&(tt<1.35)),soff(.020),pin_shirt,[kit],5200,1.35,frames=18,bend=.6))
+    hc=(J['head'][0]+[0,0,.09]); n=48; T=np.arange(n)*2*math.pi/n; fr_=np.clip(-np.sin(T),0,1); bk_=np.clip(np.sin(T),0,1)
+    lo=-.060-.035*bk_+.128*sstep(.45,.78,fr_)                               # bord bas : front dégagé, oreilles et nuque couvertes
+    def dome(k,dz=0):
+        U0=np.arcsin(np.clip((lo+dz)/.146,-1,1)); r=[]
+        for t in np.linspace(0,1,12): u=U0+(math.pi/2-.02-U0)*t; r.append(np.stack([np.cos(u)*np.cos(T)*.116*k,np.cos(u)*np.sin(T)*.140*k-.014,np.sin(u)*.146*k],1)+hc)
+        return r
+    V,F=loft(dome(.93)[::-1]+dome(1),False); G.add(V,F,(.035,.035,.04),'head')
+    for sx in (-1,1):
+        for q in range(3): Vb,Fb=rbox(hc+[sx*.030,-.062+.050*q,.1425-.0035*abs(q-1)],(.012,.034,.008),np.eye(3),.5,1); G.add(Vb,Fb,(.16,.16,.17),'head')
+        Vb,Fb=rbox(hc+[sx*.112,-.030,.004],(.016,.040,.040),np.eye(3),.6,2); G.add(Vb,Fb,(.30,.30,.32),'head')
+    gp=lambda ang,h:hc+np.array([math.sin(ang)*(.122-.012*sstep(-.05,-.14,h)),-math.cos(ang)*.150-.014+.012*sstep(-.07,-.14,h),h])
+    A_=np.linspace(-1.2,1.2,17); H_=np.linspace(.072,-.140,9); V=np.array([gp(a,h) for h in H_ for a in A_]); F=[[i*17+j,(i+1)*17+j,(i+1)*17+j+1,i*17+j+1] for i in range(8) for j in range(16)]; G.add(V,F,(1,1,1),'head',3)
+    def tube(path,r,c,m=0):
+        for a,b in zip(path[:-1],path[1:]): Vb,Fb=cyl(a,b,r,n=6,bev=0); G.add(Vb,Fb,c,'head',m)
+    for h,r in ((.072,.0045),(-.140,.0055)): tube([gp(a,h) for a in A_],r,(.30,.31,.33))
+    for a in (-1.2,1.2): tube([gp(a,h) for h in H_],.004,(.30,.31,.33))
+    objs.append(G.mesh('gear_gk',arm,[gear,metal,team,mat('visor',(1,1,1),.1)]))
+    objs.append(garment('gk_shirt',H,W,vs,J,arm,body,'shirt',isb&(torso|(armw>=.5)&(tt<1.0)),soff(.026),pin_shirt,[kit],5200,1.0,frames=18,bend=.6))
     objs.append(garment('gk_shorts',H,W,vs,J,arm,body,'shorts',isb&hips&(z>.50+LIFT),.030+.030*sstep(.95+LIFT,.6+LIFT,z),lambda c:sstep(.93+LIFT,1.0+LIFT,c[:,2]),[kit],3000,frames=14))
     print('--- arbitre / staff (chaussures, pas de patins : art. règlement)')
     vo=curl_fingers(H,vm,J0,dict(l=.35,r=.35))+[0,0,LIFT]; vso=smooth(vo,fF,8)
@@ -389,7 +409,7 @@ def main():
     # niveau de détail réduit : bancs, faible puissance
     for o in objs:
         t=sum(len(p.vertices)-2 for p in o.data.polygons); r={'head':.16,'hair':.35,'gear':.20,'hand':.16}.get(o.name[:4],.30)
-        bpy.context.view_layer.objects.active=o; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); m=o.modifiers.new('lod','DECIMATE'); m.ratio=r; bpy.ops.object.modifier_move_to_index(modifier='lod',index=0); bpy.ops.object.modifier_apply(modifier='lod')
+        bpy.context.view_layer.objects.active=o; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); m=o.modifiers.new('lod','DECIMATE'); m.ratio=r; bpy.ops.object.modifier_move_to_index(modifier='lod',index=0); bpy.ops.object.modifier_apply(modifier='lod'); o.data.validate()
     for m in bpy.data.materials:
         if m.name.startswith('skin_'): [m.node_tree.nodes.remove(n) for n in list(m.node_tree.nodes) if n.type=='TEX_IMAGE']
     export(os.path.join(OUT,'characters_lod.glb'),[arm]+objs)

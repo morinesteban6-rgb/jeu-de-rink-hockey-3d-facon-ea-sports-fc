@@ -3,7 +3,7 @@ import * as THREE from 'three'; import {GLTFLoader} from 'three/addons/loaders/G
 import {loadLogos} from './kit.js';
 const BASE=new URL('../../assets/',import.meta.url).href;
 export const A={};
-const SIZES={'characters.glb':6054408,'characters_lod.glb':1500000,'animations.glb':1016384,'props.glb':292720,'crowd.glb':22860,'arena_gym.glb':450428,'arena_palais.glb':707128,'locker.glb':1162812};
+const SIZES={'characters.glb':6481584,'characters_lod.glb':1531720,'animations.glb':1016384,'props.glb':292720,'crowd.glb':22860,'arena_gym.glb':450428,'arena_palais.glb':707128,'locker.glb':1162812};
 async function buf(name,on){const r=await fetch(BASE+name);if(!r.ok)throw Error(name+' : '+r.status);if(!r.body){const b=await r.arrayBuffer();on(b.byteLength);return b}const rd=r.body.getReader(),ch=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;on(value.length)}const o=new Uint8Array(n);let k=0;for(const c of ch){o.set(c,k);k+=c.length}return o.buffer}
 const loader=new GLTFLoader();
 async function glb(name,on){const b=await buf(name,on);return new Promise((ok,ko)=>loader.parse(b,'',ok,ko))}
