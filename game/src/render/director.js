@@ -18,7 +18,7 @@ export class Director{
         if(this.hard||this.fd!==d){this.fu=u;this.gz=zt;this.uv=this.zv=0;this.fd=d}
         const eu=u-this.fu,ez=zt-this.gz,du=Math.sign(eu)*Math.max(0,Math.abs(eu)-.3),dz=Math.sign(ez)*Math.max(0,Math.abs(ez)-.3),w=6.2+Math.min(4,Math.abs(du)*.8),wz=5.6+Math.min(3.4,Math.abs(dz)*.9);
         this.uv+=(w*w*du-2*w*this.uv)*dt;this.fu+=this.uv*dt;this.zv+=(wz*wz*dz-2*wz*this.zv)*dt;this.gz+=this.zv*dt;
-        const H=this.gym?5.7:5.9,x0=Math.max(this.fu-9.4,-24.4);P.set(d*x0,H,this.gz);const v=clamp((-this.fu-6)/11.5,0,1);T.set(d*(x0+13.2-3*v*v*(3-2*v)),.2,this.gz);F=45;fix=true}}
+        /* près du porteur, regard porté loin devant : partenaires et cage adverse restent dans l'image, même en partant de derrière */const x0=Math.max(this.fu-7.2,-24.2);P.set(d*x0,5.4,this.gz);T.set(d*(x0+9.9),.2,this.gz);F=44.5/(this.close||1);fix=true}}
     F=F/Math.pow(as,.55)*(this.shot?1:this.close||1);this.rj=fix?Math.min(60,(this.rj||4)+dt*30):4;const k=this.hard?1:1-Math.exp(-dt*(this.shot?sp:fix?this.rj:7));this.hard=false;this.p.lerp(P,k);this.t.lerp(T,k);this.fov+=(F-this.fov)*k;cam.position.copy(this.p);this.shk*=Math.exp(-dt*5);if(this.shk>.002){const q=performance.now()*.03;cam.position.x+=Math.sin(q*1.7)*this.shk*.08;cam.position.y+=Math.sin(q*2.3)*this.shk*.08}cam.up.set(0,1,0);cam.lookAt(this.t);if(Math.abs(cam.fov-this.fov)>.01){cam.fov=this.fov;cam.updateProjectionMatrix()}}
   // ---- plans
   free(kind,taker,d){const f={f:(t,P,T,m)=>{const e=Math.min(1,t/1.2);P.set(taker.x-d*(4.3-.5*e),1.75-.15*e,taker.z+1.35);T.set(GOAL.X*d,.62,0)},fov:34,k:5};this.cut(f)}
