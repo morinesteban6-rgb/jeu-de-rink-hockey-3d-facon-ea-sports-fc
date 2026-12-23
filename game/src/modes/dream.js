@@ -1,4 +1,4 @@
-// Équipe de rêve : cartes de joueurs, paquets gagnés en jouant, collectif, divisions, défis, marché. Aucun achat en argent réel.
+// Équipe de rêve : cartes de joueurs, paquets gagnés en jouant, collectif, divisions, défis, marché. Les pièces se gagnent un peu en jouant ; les grosses quantités se vendent en boutique (ui/dreamui.js).
 import {rng,clamp} from '../sim/const.js'; import {buildWorld,allOf,ovrOf,lgOf,LEAGUES} from '../data/world.js'; import {strength} from './compet.js';
 export const TIERS={bronze:{n:'Bronze',min:0},argent:{n:'Argent',min:70},or:{n:'Or',min:80}};
 export const tierOf=o=>o>=80?'or':o>=70?'argent':'bronze';
@@ -7,6 +7,14 @@ export const PACKS={
  bronze:{n:'Paquet Bronze',price:500,cards:4,odds:{bronze:80,argent:18,or:2},hot:1},
  argent:{n:'Paquet Argent',price:1500,cards:4,odds:{bronze:25,argent:65,or:10},hot:3,sure:'argent'},
  or:{n:'Paquet Or',price:4500,cards:5,odds:{bronze:0,argent:62,or:38},hot:6,sure:'or'}};
+/** boutique de pièces : identifiants à créer à l'identique dans App Store Connect et la Play Console (achats « consommables »). eur : prix conseillé, le vrai prix vient du store */
+export const OFFERS=[
+ {id:'fr.rinkpro.pieces5000',n:'Poignée de pièces',coins:5000,eur:1.99},
+ {id:'fr.rinkpro.pieces15000',n:'Sac de pièces',coins:15000,eur:4.99},
+ {id:'fr.rinkpro.pieces35000',n:'Coffre de pièces',coins:35000,eur:9.99},
+ {id:'fr.rinkpro.pieces80000',n:'Trésor de pièces',coins:80000,eur:19.99}];
+/** pièces d'un match : volontairement peu, avant le bonus de difficulté */
+export const GAIN={w:200,d:110,l:60,but:15};
 export const HOT=3;                                                         // bonus de note d'une carte « En feu »
 let CAT=null;
 /** N1 Élite, Nationale 2, et deux premières divisions d'Espagne, du Portugal et d'Italie ; équipes premières (ni réserves, ni sélections) */
@@ -26,7 +34,7 @@ export class Dream{
   /** collections d'avant ce choix de clubs : chaque carte retirée est remplacée par une autre de même rang et de même poste */
   migrate(r=Math.random){const s=this.s;if(s.pv>=2)return;s.pv=2;const C=catalog();if(!s.cards.some(c=>!C.has(c.k)))return;const old=new Map();for(const t of Object.values(buildWorld()))for(const p of allOf(t))old.set(t.id+':'+p.first+p.name,p);
     for(const c of s.cards)if(!C.has(c.k)){const p=old.get(c.k);if(!p)continue;const G=p.pos==='G',f=x=>(x.p.pos==='G')===G&&!s.cards.some(q=>q.k===x.k),T=p.ovr>=78?['or','argent','bronze']:p.ovr>=68?['argent','bronze','or']:['bronze','argent','or'],t=T.find(t=>[...C.values()].some(x=>tierOf(x.p.ovr)===t&&f(x)));if(t)c.k=draw(t,r,f)}s.m=null;s.swap=1}
-  static create(o={},r=Math.random){const s={v:1,pv:2,uid:1,name:o.name||'Mon équipe',short:(o.short||'MOI').slice(0,3).toUpperCase(),colors:o.colors||['#f5d21f','#111318'],pattern:o.pattern||'flancs',crest:o.crest??2,coins:1000,cards:[],ten:[],tac:{form:'carre',def:'individuelle',press:.55,style:'equilibre'},packs:['argent'],div:10,g:0,pts:0,w:0,d:0,l:0,best:10,q:null,m:null,gift:'',done:{},log:[]};
+  static create(o={},r=Math.random){const s={v:1,pv:2,uid:1,name:o.name||'Mon équipe',short:(o.short||'MOI').slice(0,3).toUpperCase(),colors:o.colors||['#f5d21f','#111318'],pattern:o.pattern||'flancs',crest:o.crest??2,coins:500,cards:[],ten:[],tac:{form:'carre',def:'individuelle',press:.55,style:'equilibre'},packs:['argent'],div:10,g:0,pts:0,w:0,d:0,l:0,best:10,q:null,m:null,gift:'',done:{},log:[]};
     const has=new Set(),add=(tier,f)=>{let k;do k=draw(tier,r,f);while(has.has(k));has.add(k);s.cards.push({u:s.uid++,k})};
     const low=x=>x.p.ovr<=68;add('bronze',x=>low(x)&&x.p.pos==='G');add('bronze',x=>low(x)&&x.p.pos==='G');for(let i=0;i<7;i++)add('bronze',x=>low(x)&&x.p.pos!=='G');add('or',x=>x.p.pos!=='G'&&x.p.ovr<=82);return new Dream(s)}
   card(u){return this.s.cards.find(c=>c.u===u)}
@@ -47,6 +55,8 @@ export class Dream{
   /** ajoute une carte ; un doublon est remboursé (la version « En feu » remplace la normale) */
   gain(c){const s=this.s,old=s.cards.find(x=>x.k===c.k);if(old){if(c.hot&&!old.hot){const v=value(old);old.hot=1;s.coins+=v;return{c:old,up:true,coins:v}}const v=value(c);s.coins+=v;return{c,dup:true,coins:v}}const n={u:s.uid++,...c};s.cards.push(n);this.fill();return{c:n}}
   buyPack(t){const P=PACKS[t];if(this.s.coins<P.price)return false;this.s.coins-=P.price;this.s.packs.push(t);return true}
+  /** crédite un achat une seule fois : tx = numéro de transaction du store */
+  credit(tx,coins){const s=this.s;s.tx??=[];if(!tx||!(coins>0)||s.tx.includes(tx))return false;s.tx.push(tx);if(s.tx.length>300)s.tx.shift();s.coins+=coins;return true}
   usePack(i,r){const t=this.s.packs.splice(i,1)[0];return t?this.open(t,r):[]}
   sell(u){const s=this.s,c=this.card(u);if(!c||s.ten.includes(u))return 0;const v=value(c);s.cards=s.cards.filter(x=>x!==c);s.coins+=v;return v}
   // ---------------------------------------------------------------- jour : cadeau, marché, objectifs
@@ -63,7 +73,7 @@ export class Dream{
   /** adversaire : un vrai club ou une sélection de la force de la division */
   rival(W,r=Math.random){const T=64+(10-this.s.div)*2.7,L=Object.values(W).map(t=>[t,Math.abs(strength(t)-T)]).sort((a,b)=>a[1]-b[1]).slice(0,5);return L[Math.floor(r()*L.length)][0]}
   /** gf, ga : mes buts et les siens ; diff : niveau de l'ordinateur ; ab : abandon */
-  after(gf,ga,win,diff='amateur',ab=false){const s=this.s,res=win>0?'w':win<0?'l':'d',mul={debutant:.8,amateur:1,pro:1.25,mondial:1.5,legende:1.8}[diff]||1;const coins=ab?0:Math.round(((res==='w'?450:res==='d'?240:140)+Math.min(gf,6)*30)*mul/10)*10;s.coins+=coins;s[res]++;s.g++;s.pts+=res==='w'?3:res==='d'?1:0;const rep={res,coins,notes:[]};
+  after(gf,ga,win,diff='amateur',ab=false){const s=this.s,res=win>0?'w':win<0?'l':'d',mul={debutant:.8,amateur:1,pro:1.25,mondial:1.5,legende:1.8}[diff]||1;const coins=ab?0:Math.round((GAIN[res]+Math.min(gf,6)*GAIN.but)*mul/10)*10;s.coins+=coins;s[res]++;s.g++;s.pts+=res==='w'?3:res==='d'?1:0;const rep={res,coins,notes:[]};
     if(!ab){this.day();for(const q of s.q.l)if(!q.ok){const add={play:1,win:res==='w'?1:0,goals:gf,clean:ga===0?1:0,tight:res==='w'&&gf-ga<=2?1:0,big:gf-ga>=3?1:0}[q.t]||0;if(add&&q.v<q.n){q.v=Math.min(q.n,q.v+add);if(q.v>=q.n)rep.notes.push('Objectif réussi : '+q.d)}}}
     if(s.g>=SEASON){if(s.pts>=UP&&s.div>1){s.div--;const pk=s.div<=4?'or':'argent';s.packs.push(pk);rep.up=s.div;rep.notes.push(`Montée en division ${s.div} ! ${PACKS[pk].n} gagné.`)}else if(s.pts>=UP){s.packs.push('or','or');rep.up=1;rep.notes.push('Champion de la division 1 ! Deux paquets Or gagnés.')}else if(s.pts<DOWN&&s.div<10){s.div++;rep.down=s.div;rep.notes.push('Descente en division '+s.div+'.')}else{s.packs.push('bronze');rep.notes.push('Maintien en division '+s.div+'. Paquet Bronze gagné.')}s.best=Math.min(s.best,s.div);s.g=0;s.pts=0}
     return rep}
@@ -71,7 +81,7 @@ export class Dream{
 export const SEASON=8,UP=14,DOWN=6;
 export const today=()=>{const d=new Date();return[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')};
 const seedOf=d=>[...d].reduce((a,c)=>(a*31+c.charCodeAt(0))%2147483647,7);
-export const GOALS=[{t:'play',n:3,d:'Jouer 3 matchs',coins:300},{t:'win',n:2,d:'Gagner 2 matchs',pack:'bronze'},{t:'goals',n:6,d:'Marquer 6 buts',coins:400},{t:'clean',n:1,d:'Finir un match sans encaisser',pack:'bronze'},{t:'tight',n:1,d:'Gagner un match serré (2 buts d’écart au plus)',coins:350},{t:'big',n:1,d:'Gagner avec 3 buts d’écart',coins:450}];
+export const GOALS=[{t:'play',n:3,d:'Jouer 3 matchs',coins:150},{t:'win',n:2,d:'Gagner 2 matchs',pack:'bronze'},{t:'goals',n:6,d:'Marquer 6 buts',coins:200},{t:'clean',n:1,d:'Finir un match sans encaisser',pack:'bronze'},{t:'tight',n:1,d:'Gagner un match serré (2 buts d’écart au plus)',coins:150},{t:'big',n:1,d:'Gagner avec 3 buts d’écart',coins:200}];
 const one=(L,f)=>new Set(L.map(f)).size===1;
 export const TRADES=[
  {id:'recyclage',n:4,t:'Recyclage',d:'4 cartes Bronze',f:x=>tierOf(x.p.ovr)==='bronze',ok:L=>L.every(x=>tierOf(x.p.ovr)==='bronze'),pack:'bronze'},

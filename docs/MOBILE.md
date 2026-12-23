@@ -21,7 +21,16 @@ Identifiant actuel : `fr.rinkpro.mobile`. **Il devient définitif à la premièr
 - [ ] Vérifier que le nom « Rink Pro 27 » est libre (marques et stores).
 - [ ] **Voix** : voir ci-dessous.
 - [ ] Mettre en ligne la politique de confidentialité (`store/textes/confidentialite.md`) après avoir rempli le contact.
-- [ ] Questionnaire d'âge : sport, contacts légers, aucun achat, aucune publicité, aucune donnée collectée.
+- [ ] Questionnaire d'âge : sport, contacts légers, aucune publicité, aucune donnée collectée. **Déclarer les achats intégrés et les objets aléatoires payants** (paquets achetables avec des pièces vendues) : PEGI 16 par défaut depuis juin 2026.
+- [ ] Boutique : voir ci-dessous.
+
+### Boutique de pièces
+Offres : `OFFERS` dans `game/src/modes/dream.js`. Paiement : `@capgo/native-purchases`, branché dans `mobile/main.js` (`native.shop`). Sur la page web, la boutique est un essai sans argent.
+1. Apple : signer l'accord « Paid Apps », remplir banque et impôts. Google : créer le profil de paiement.
+2. Créer quatre produits **consommables** (Apple) ou **ponctuels** (Google) avec exactement les identifiants de `OFFERS`, puis fixer les prix. Sur Google, un premier envoi en test interne est nécessaire avant que les produits répondent. Dans Xcode, ajouter la capacité « In-App Purchase ».
+3. Tester avec un compte Sandbox (Apple) et un testeur de licence (Google) : achat, annulation, paiement en attente, coupure du jeu juste après le paiement (les pièces doivent arriver à la réouverture de l'Équipe de rêve).
+4. Limites : les pièces sont comptées sur l'appareil, sans serveur. Un appareil trafiqué peut tricher, une désinstallation perd les pièces, un remboursement ne les retire pas. Un serveur avec comptes et vérification des reçus sera nécessaire avant tout jeu en ligne.
+5. Paquets aléatoires payants : interdits ou limités dans certains pays (la Belgique notamment) ; vérifier avant d'y vendre.
 
 ### Voix : point juridique à régler
 Les commentaires sont synthétisés avec des modèles issus de jeux de données CC BY-SA 4.0 (UPMC Pierre) et CC BY 4.0 (SIWIS). Ces licences autorisent l'usage commercial avec crédit (affiché dans Options), mais interdisent d'ajouter des protections techniques, ce que fait l'App Store. Leur portée sur une voix de synthèse est discutée. Solution sûre : enregistrer deux comédiens avec cession de droits. Le texte des 360 répliques est dans `tools/voice_lines.py` ; il suffit de remplacer les extraits de `voice.bin`.
