@@ -3,6 +3,7 @@ from PIL import Image,ImageDraw,ImageFont,ImageFilter
 from multiprocessing import Pool
 W,H,PH=1920,1080,816;Y0=(H-PH)//2
 F=lambda s,b=800:ImageFont.truetype(f'bc{b}.ttf',s)
+LOGO=Image.open('/home/user/jeu-de-rink-hockey-3d-facon-ea-sports-fc/game/assets/hc27.png').convert('RGBA');LOGO=LOGO.crop(LOGO.getchannel('A').getbbox());LOGO=LOGO.resize((round(LOGO.width*118/LOGO.height),118),Image.LANCZOS)
 # (image de départ, nombre, dossier/plan, première image du plan)
 E=[(0,60,'r/A',0),(60,60,'r/B',6),(120,75,'r/C',0),(195,45,'r/D',0),(240,60,'f/g1_',0),(300,30,'f/g2_',0),(330,30,'f/g3_',0),(360,60,'f/g4_',0),(420,30,'f/g5_',0),(450,30,'f/g6_',0),(480,60,'mur',0),(540,60,'r/W',0),(600,60,'f/g7_',0),(660,30,'f/g8_',0),(690,30,'f/g9_',0),(720,180,'r/T',0)]
 # début, fin, texte, taille, position
@@ -19,9 +20,8 @@ def vert(im,n,s,p):
     V=Image.new('RGBA',(1080,1920),(4,7,16,255));full=p=='r/T'
     if full:q=im.resize((1080,459),Image.LANCZOS);V=Image.new('RGBA',(1080,1920),(0,0,0,255));V.paste(q,(0,700))
     else:
-        c={'r/D':760,'f/g4_':760,'r/C':960}.get(p,960);w=816;x=max(0,min(W-w,c-w//2));V.paste(im.crop((x,0,x+w,PH)).resize((1080,1080),Image.LANCZOS),(0,330))
-        d=ImageDraw.Draw(V);d.text((540,205),'RINK PRO',font=F(92),fill=(255,255,255,255),anchor='ms');w1=d.textlength('RINK PRO ',font=F(92));d=ImageDraw.Draw(V)
-        V.paste((4,7,16,255),(0,90,1080,260));w2=d.textlength('27',font=F(92));x0=540-(w1+w2)/2;d.text((x0,205),'RINK PRO',font=F(92),fill=(255,255,255,255),anchor='ls');d.text((x0+w1,205),'27',font=F(92),fill=(255,90,31,255),anchor='ls')
+        c={'r/D':1000,'f/g4_':1270,'r/C':960}.get(p,960);w=816;x=max(0,min(W-w,c-w//2));V.paste(im.crop((x,0,x+w,PH)).resize((1080,1080),Image.LANCZOS),(0,330))
+        l=LOGO;V.paste(l,(540-l.width//2,215-l.height),l)
     for a,b,t,sz,_ in T:
         if a<=n<b:
             k=min(1,(n-a+1)/6);o=min(1,(b-n)/5) if b<900 else 1;e=1-(1-k)**3;z=150;d=ImageDraw.Draw(V)

@@ -63,7 +63,16 @@ def fix(objs):
             c=(.085,.042,.02);[L.remove(l) for l in list(b.inputs['Base Color'].links)];mx=N.new('ShaderNodeVectorMath');mx.operation='SCALE';mx.inputs[0].default_value=c[:3];L.new(mth('ADD',mth('MULTIPLY',nz.outputs[0],1.0),.3),mx.inputs['Scale']);L.new(mx.outputs[0],b.inputs['Base Color'])
         if any(o.name.startswith('head') or o.name.startswith('limbs') for o in us):b.inputs['Subsurface Weight'].default_value=.0;b.inputs['Roughness'].default_value=.45
 def player(n):
-    o=imp(H+n+'.glb');fix(o);return o
+    o=imp(H+n+'.glb');fix(o)
+    for q in o:
+        if q.name.startswith('crosse') and q.type=='MESH':   # l'export retourne la texture de la crosse
+            for l in q.data.uv_layers:
+                for d in l.data:v_=d.uv.y;d.uv.y=(.5 if v_<.5 else 1.5)-v_
+        if q.name.startswith('gk_visor') and q.type=='MESH':   # visière : film transparent, reflets sur les bords
+            for sl in q.material_slots:
+                m=sl.material;N=m.node_tree.nodes;L=m.node_tree.links;N.clear();O=N.new('ShaderNodeOutputMaterial');T=N.new('ShaderNodeBsdfTransparent');G=N.new('ShaderNodeBsdfGlossy');G.inputs['Roughness'].default_value=.06;X=N.new('ShaderNodeMixShader');F=N.new('ShaderNodeLayerWeight');F.inputs[0].default_value=.12;T.inputs[0].default_value=(.94,.96,.98,1);L.new(F.outputs['Fresnel'],X.inputs[0]);L.new(T.outputs[0],X.inputs[1]);L.new(G.outputs[0],X.inputs[2]);L.new(X.outputs[0],O.inputs[0])
+            q.visible_shadow=False
+    return o
 ballm=mat('balle',(.012,.012,.014),.33)
 def ball(path=None):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=64,ring_count=32,radius=.036);o=bpy.context.object;bpy.ops.object.shade_smooth();o.data.materials.append(ballm)
@@ -108,7 +117,13 @@ if shot=='T':
     def txt(t,f,size,x,z,m,ex=.05):
         c=bpy.data.curves.new(t,'FONT');c.body=t;c.font=bpy.data.fonts.load(H+f);c.size=size;c.extrude=ex;c.bevel_depth=.008;c.bevel_resolution=2;c.align_x='CENTER';c.space_character=1.02;o=bpy.data.objects.new(t,c);o.location=(x,0,z);o.rotation_euler=(math.pi/2,0,0);C.objects.link(o);c.materials.append(m);return o
     met=mat('metal',(.9,.92,.96),.28,.55,(.8,.88,1),.10);org=mat('orange',(1,.10,.005),.35,0,(1,.09,.004),.35)
-    fl.scale=(40,40,1);fl.data.materials[0]=mat('noir',(.012,.014,.02),.16);a=txt('RINK PRO','bc800.ttf',1.25,-.42,.06,met);d=txt('27','bc800.ttf',1.25,2.02,.06,org)
+    fl.scale=(40,40,1);fl.data.materials[0]=mat('noir',(.012,.014,.02),.16);bois=mat('bois',(.4,.17,.05),.36);N=bois.node_tree.nodes;L=bois.node_tree.links;tc=N.new('ShaderNodeTexCoord');mp=N.new('ShaderNodeMapping');mp.inputs['Rotation'].default_value=(0,0,.42);mp.inputs['Scale'].default_value=(900,45,45);nz=N.new('ShaderNodeTexNoise');nz.inputs['Scale'].default_value=1;nz.inputs['Detail'].default_value=3;rp=N.new('ShaderNodeValToRGB');rp.color_ramp.elements[0].position=.3;rp.color_ramp.elements[1].position=.7;rp.color_ramp.elements[0].color=(.26,.095,.025,1);rp.color_ramp.elements[1].color=(.50,.235,.075,1);L.new(tc.outputs['Object'],mp.inputs[0]);L.new(mp.outputs[0],nz.inputs['Vector']);L.new(nz.outputs[0],rp.inputs[0]);L.new(rp.outputs[0],pr(bois).inputs['Base Color'])
+    import addon_utils;addon_utils.enable('io_curve_svg');av=set(bpy.data.objects);bpy.ops.import_curve.svg(filepath=H+'logo.svg');G_=[o for o in bpy.data.objects if o not in av];bpy.context.view_layer.update()
+    P_=[o.matrix_world@V(c) for o in G_ for c in o.bound_box];x0,x1=min(p.x for p in P_),max(p.x for p in P_);y0,y1=min(p.y for p in P_),max(p.y for p in P_);k_=1.12/(y1-y0);lo=bpy.data.objects.new('logo',None);C.objects.link(lo)
+    G_.sort(key=lambda o:min((o.matrix_world@V(c)).x for c in o.bound_box));print('LOGO',[(o.name,len(o.data.splines)) for o in G_],(x1-x0)*k_)
+    for i,o in enumerate(G_):
+        big=(o.dimensions.y>.8*(y1-y0));w7=i>=len(G_)-2;c=o.data;c.dimensions='2D';c.fill_mode='BOTH';c.extrude=(.085 if w7 and not big else .08)/k_;c.bevel_depth=.007/k_;c.bevel_resolution=2;c.materials.clear();c.materials.append(bois if w7 and big else met);o.parent=lo
+    lo.scale=(k_,)*3;lo.rotation_euler=(math.pi/2,0,0);lo.location=(.55-(x0+x1)/2*k_,0,.012-y0*k_);a=G_[0]
     tr=imp(H+'p_trophy_world.glb');ba=ball();key(ba,'location',0,(-3.6,-1.0,.036));ba.scale=(2.4,)*3;ba.location.z=.087;key(ba,'location',0,(-4.2,-.62,.087));key(ba,'location',60,(2.62,-.62,.087));key(ba,'rotation_euler',0,(0,0,0));key(ba,'rotation_euler',60,(0,70,0))
     root=[o for o in tr if o.parent is None][0];root.location=(-3.05,.05,0);root.scale=(1.9,)*3
     key(cam,'location',0,(-1.3,-5.4,.32));key(cam,'location',74,(0,-7.6,.72));key(tgt,'location',0,(-.7,0,.5));key(tgt,'location',74,(-.25,0,.58));cam.data.lens=38;cam.data.dof.aperture_fstop=5.6;cam.data.dof.focus_object=a
