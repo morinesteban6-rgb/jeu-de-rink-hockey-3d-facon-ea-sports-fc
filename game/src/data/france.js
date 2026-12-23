@@ -1,9 +1,9 @@
 // Vrais clubs français, saison 2026-2027. Source : résultats publics de la FFRS (rolskanet.fr), 8e journée de N1 Élite.
 // Repris tels quels : clubs, noms, numéros, gardiens. Estimés pour le jeu : postes, notes, âges, tailles, visages, motifs de maillot.
-// Aucun logo ni photo. REEL=false remet les clubs fictifs partout (version à publier tant qu'il n'y a pas d'accord des clubs et joueurs).
+// Aucun logo ni photo. REEL=false remet les clubs fictifs partout (France et Europe) (version à publier tant qu'il n'y a pas d'accord des clubs et joueurs).
 export const REEL=true;
 // nom, sigle, ville, couleurs, motif, niveau, salle, sol, effectif « poste numéro NOM|Prénom »
-const T=(name,short,city,colors,pattern,ovr,arena,floor,squad)=>({name,short,city,colors,pattern,ovr,arena,floor,...(squad&&{real:squad.split(';').map(s=>{const m=s.trim().match(/^([GDMLA]) (\d+) ([^|]+)\|(.+)$/);return{pos:m[1],num:+m[2],name:m[3],first:m[4]}})})});
+export const T=(name,short,city,colors,pattern,ovr,arena,floor,squad)=>({name,short,city,colors,pattern,ovr,arena,floor,...(squad&&{real:squad.split(';').map(s=>{const m=s.trim().match(/^([GDMLA]) (\d+) ([^|]+)\|(.+)$/);return{pos:m[1],num:+m[2],name:m[3],first:m[4]}})})});
 export const N1=[
  T('La Vendéenne','LVR','La Roche-sur-Yon',['#c8102e','#111318'],'moitie',81,'palais','bleu','G 97 Serra Garcia|Arnau;D 8 Gefflot|Nathan;M 9 Fernández Ramos|Raúl;L 7 Balmaceda|Federico;A 77 Pinheiro da Silva|Anderson;D 52 Gaucher|Thibaud;M 88 Besoli Guitart|Pol;L 27 Vankammelbecke|Stanislas;A 19 Thebaud|Antoine;G 28 Cayol|Lilian'),
  T('HC Dinan-Quévert','DQV','Dinan',['#ffffff','#0b2b4d'],'uni',80,'palais','parquet','G 22 Acevedo Rodriguez|Bautista;D 9 Turluer|Corentin;M 72 Ballart Luján|Adrià;L 4 Lourenço|Rafael;A 17 Cardoso|Tomas;D 66 Lemarié|Gurvan;M 25 Vilà Cruells|Lluc;L 6 Garcia Monterroza|Matteo;A 39 Carvalho Cardoso|Xavier;G 62 Guibert|Elie'),

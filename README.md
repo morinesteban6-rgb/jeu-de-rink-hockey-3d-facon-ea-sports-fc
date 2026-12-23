@@ -21,4 +21,4 @@ Simulation 3D de rink hockey (patins quad), pour iPhone, Android et navigateur.
 - Corps et visages : MakeHuman / MPFB (CC0)
 - Voix de synthèse : jeux de données UPMC Pierre (CC BY-SA 4.0) et SIWIS (CC BY 4.0), avec Piper
 - Affichage : three.js (MIT) ; polices Barlow et Barlow Condensed (SIL OFL 1.1)
-- Clubs français et joueurs de N1 Élite réels (données publiques FFRS, `game/src/data/france.js`) ; le reste est fictif. `REEL=false` remet tout en fictif, à utiliser pour les stores tant qu'il n'y a pas d'accord des clubs et des joueurs. Projet sans lien avec Electronic Arts.
+- Clubs français, joueurs de N1 Élite, 12 grands clubs européens et leurs joueurs réels (feuilles de match publiques, `game/src/data/france.js` et `europe.js`) ; le reste est fictif. `REEL=false` remet tout en fictif, à utiliser pour les stores tant qu'il n'y a pas d'accord des clubs et des joueurs. Projet sans lien avec Electronic Arts.

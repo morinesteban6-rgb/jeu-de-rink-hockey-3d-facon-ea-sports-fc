@@ -1,0 +1,19 @@
+// Vrais clubs européens, saison 2026-2027 : les 11 clubs étrangers de la WSE Champions League et Reus.
+// Source : feuilles de match publiques (hoqueipatins.pt, wse.sidgad.com), novembre-décembre 2026.
+// Repris tels quels : clubs, noms, numéros, gardiens, cinq de départ. Estimés pour le jeu : postes, notes, âges, tailles, visages, motifs.
+// Aucun logo ni photo. Même interrupteur que la France : REEL dans france.js.
+import {T} from './france.js';
+const E=(pool,...a)=>({pool,...T(...a)});
+export const EU=[
+ E('ESP','FC Barcelona','BAR','Barcelone',['#a50044','#004d98'],'rayures',88,'arena','bleu','G 13 Martínez|Arnau;D 3 Alabart|Ignacio;M 28 Grau|Marc;L 71 Gavioli|Davide;A 72 Cervera|Eloi;D 26 Barroso|Xavi;M 44 Llorca|Sergi;L 18 Casas|Martí;A 5 Ojeda|Nico;G 58 Grau|Carles'),
+ E('POR','FC Porto','FCP','Porto',['#1457c8','#ffffff'],'rayures',88,'arena','bleu','G 1 Malián|Xavi;D 50 Carballeira|César;M 9 Costa|Rafa;L 19 Di Benedetto|Carlo;A 77 Alves|Gonçalo;D 5 Pinto|Telmo;M 78 Nunes|Hélder;L 7 Mena|Ezequiel;A 10 Manrubia|Pol;G 24 Pais|Leonardo'),
+ E('POR','SL Benfica','SLB','Lisbonne',['#e0182d','#ffffff'],'uni',88,'arena','parquet','G 97 Acevedo|Conti;D 24 Roca|Nil;M 8 Bargalló|Pau;L 6 Di Benedetto|Roby;A 9 Rodrigues|João;D 4 Oliveira|Viti;M 3 Miranda|Zé;L 71 Pinto|Gonçalo;A 10 Costa|Martim;G 1 Henriques|Pedro'),
+ E('POR','Sporting CP','SCP','Lisbonne',['#0c7a43','#ffffff'],'cerceaux',88,'palais','parquet','G 47 Edo|Xano;D 88 Barata|Diogo;M 10 Rampulla|Danilo;L 33 Navarro|Facundo;A 99 Romero|Nolito;D 2 Cervera|Nil;M 14 Verona|Alessandro;L 7 Bessa|Rafa;A 87 Bridge|Facundo;G 68 Marante|António'),
+ E('POR','OC Barcelos','OCB','Barcelos',['#1d3f9e','#ffffff'],'uni',85,'palais',undefined,'G 1 Torrents|Guillem;D 8 Silva|Pedro;M 11 Ramos|Carlos;L 97 Morales|Iván;A 44 Rocha|Miguel;D 19 Querido|Luís;M 24 Vieira|Miguel;L 9 Gil|Kyllian;A 75 Honório|Lucas;G 27 Belchior|Luís'),
+ E('ITA','Hockey Trissino','TRI','Trissino',['#1e3f94','#5bb8ec'],'chevron',85,'palais',undefined,'G 1 Zampoli|Stefano;D 39 Borgo|Andrea;M 8 Piccoli|Gioele;L 6 Malagoli|Andrea;A 7 Cocco|Giulio;D 33 Silva|Guilherme;M 74 Morais|Álvaro;L 18 Bozzetto|Liam;A 66 Méndez|Jordi;G 10 Sgaria|Bruno'),
+ E('ESP','HC Liceo','LIC','La Corogne',['#0a8f58','#ffffff'],'uni',84,'palais',undefined,'G 20 Roca|Blai;D 7 Copa|Jacobo;M 13 Saavedra|Bruno;L 15 Platero|Franco;A 8 Torres|David;D 6 Lamas|Edu;M 3 Xaus|Arnau;L 11 Paiva|Nuno;A 57 Pérez|Toni;G 10 Martínez|Eloi'),
+ E('ESP','Reus Deportiu','REU','Reus',['#d1122c','#111318'],'rayures',84,'palais','bleu','G 1 Ballart|Càndid;D 5 Salvat|Joan;M 29 Pujadas|Roc;L 8 Oruste|Maxi;A 15 Julià|Marc;D 33 Jansà|Guillem;M 7 Martínez|Pol;L 19 Rojas|Diego;A 27 Casas|Carles;G 94 Viña|Nil'),
+ E('ESP','Igualada HC','IGU','Igualada',['#960018','#1230c8'],'moitie',83,'gym',undefined,'G 1 Carrión|Juanma;D 32 Carol|Marc;M 4 Pascual|Matías;L 21 Cardil|Àlex;A 3 Llanes|Biel;D 2 Oviedo|Gerard;M 8 Ruano|Joan;L 70 Cabezas|Iñaki;A 68 Borràs|Aleix;G 96 Codony|Uri'),
+ E('POR','HC Braga','HCB','Braga',['#1238d0','#ffffff'],'uni',82,'gym',undefined,'G 67 Fernandes|Diogo;D 4 Trabulo|António;M 5 Chambella|Santiago;L 9 Fernandes|Filipe;A 49 Mendes|Pedro;D 7 Santos|Tomás;M 44 Pereira|Paulo;L 54 Neto|Gonçalo;A 3 Ribeiro|Afonso;G 30 Torres|Bruno'),
+ E('ESP','CP Calafell','CAL','Calafell',['#48aa48','#ffffff'],'cerceaux',82,'gym',undefined,'G 10 Serra|Martí;D 5 Escala|Miki;M 33 Pujalte|Joan;L 55 Gabarró|Quim;A 83 Folguera|Sergi;D 6 Domènech|Carles;M 8 García|Jerónimo;L 47 Pujadas|Biel;A 74 Marimón|Aleix;G 1 Uberni|Biel'),
+ E('ITA','Hockey Bassano','BAS','Bassano del Grappa',['#f5c518','#c8102e'],'moitie',81,'gym',undefined,'G 12 Grimalt|Valentín;D 5 Pozzato|Alberto;M 87 Ipiñazar|Francisco;L 27 Martínez|Lucas;A 75 Montigel|Fernando;D 7 Diquigiovanni|Leonardo;M 8 Ipiñazar|Patricio;L 9 Agostini|Pietro;A 55 Giuliani|Giuliano;G 85 Verona|Mattia')];
