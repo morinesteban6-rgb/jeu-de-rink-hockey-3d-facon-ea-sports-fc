@@ -24,7 +24,7 @@ function credit(c,T,n,r){const f=T.squad.filter(p=>p.pos!=='G'),w=f.map(p=>Math.
 export function finishRound(c,W,r=Math.random){const R=round(c);if(!R)return;for(const m of R.m)if(!m.s)simMatch(c,m,W,r,R.ko);c.cur++;
   if(c.cur<c.rounds.length)return;let q=null;if(c.type==='cup'||R.ko)q=R.m.map(winnerOf);else if(c.type==='groups'){const t=c.groups.map((_,i)=>table(c,i).slice(0,2).map(x=>x.id));q=[];const n=t.length;if(n===1)q=[t[0][0],t[0][1]];else for(let i=0;i<n;i+=2)q.push(t[i][0],t[i+1][1]);if(n>1)for(let i=0;i<n;i+=2)q.push(t[i+1][0],t[i][1])}
   if(!q){c.done=true;c.winner=table(c)[0].id;return}if(q.length===1){c.done=true;c.winner=q[0];return}c.rounds.push(koRound(q))}
-export function scorers(c,W,n=10){const P={};for(const id of c.teams)for(const p of W[id].squad)P[p.id]=[p,id];return Object.entries(c.sc).filter(([i])=>P[i]).map(([i,g])=>({p:P[i][0],team:P[i][1],g})).sort((a,b)=>b.g-a.g||b.p.ovr-a.p.ovr).slice(0,n)}
+export function scorers(c,W,n=10){const P={};for(const id of c.teams)for(const p of [...W[id].squad,...(W[id].reserve||[])])P[p.id]=[p,id];return Object.entries(c.sc).filter(([i])=>P[i]).map(([i,g])=>({p:P[i][0],team:P[i][1],g})).sort((a,b)=>b.g-a.g||b.p.ovr-a.p.ovr).slice(0,n)}
 /** enregistre un match réellement joué */
 export function record(c,fx,res){fx.s=res.score.slice();if(res.so)fx.so=res.so.slice();fx.played=true;for(const T of res.players)for(const p of T)if(p.g)c.sc[p.id]=(c.sc[p.id]||0)+p.g}
 export const TOURNEYS={

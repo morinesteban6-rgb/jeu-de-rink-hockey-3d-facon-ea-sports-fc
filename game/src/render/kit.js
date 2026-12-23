@@ -5,7 +5,10 @@ const px=(r,s=S)=>RG[r].map(v=>v*s);
 export const PATTERNS=['uni','rayures','cerceaux','echarpe','moitie','epaules','chevron','degrade','pinstripe'];
 export function luma(h){const c=new THREE.Color(h);return .3*c.r+.59*c.g+.11*c.b}
 const ink=(bg,a,b)=>Math.abs(luma(bg)-luma(a))>.22?a:Math.abs(luma(bg)-luma(b))>.22?b:luma(bg)>.35?'#0b0d12':'#ffffff';
-export function crest(g,x,y,r,t){g.save();g.translate(x,y);const[a,b,c]=t.colors;const P=new Path2D();const k=t.crest??0;if(k%3===0){P.moveTo(-r,-r);P.quadraticCurveTo(0,-r*1.25,r,-r);P.quadraticCurveTo(r*1.05,r*.5,0,r*1.2);P.quadraticCurveTo(-r*1.05,r*.5,-r,-r)}else if(k%3===1)P.arc(0,0,r,0,7);else{for(let i=0;i<6;i++){const q=i*Math.PI/3-Math.PI/2;P.lineTo(Math.cos(q)*r*1.12,Math.sin(q)*r*1.12)}P.closePath()}
+/** logos des clubs (assets/logos/SIGLE.webp) ; absent ou illisible : écusson dessiné */
+const LOGOS={};
+export const loadLogos=(base,L)=>Promise.all(L.map(k=>new Promise(ok=>{const i=new Image();i.onload=()=>{LOGOS[k]=i;ok()};i.onerror=()=>ok();i.src=base+k+'.webp'})));
+export function crest(g,x,y,r,t){const L=t.logo&&LOGOS[t.logo];if(L){const s=r*2.5;g.save();g.imageSmoothingQuality='high';g.drawImage(L,x-s/2,y-s/2,s,s);g.restore();return}g.save();g.translate(x,y);const[a,b,c]=t.colors;const P=new Path2D();const k=t.crest??0;if(k%3===0){P.moveTo(-r,-r);P.quadraticCurveTo(0,-r*1.25,r,-r);P.quadraticCurveTo(r*1.05,r*.5,0,r*1.2);P.quadraticCurveTo(-r*1.05,r*.5,-r,-r)}else if(k%3===1)P.arc(0,0,r,0,7);else{for(let i=0;i<6;i++){const q=i*Math.PI/3-Math.PI/2;P.lineTo(Math.cos(q)*r*1.12,Math.sin(q)*r*1.12)}P.closePath()}
   g.fillStyle=a;g.fill(P);g.save();g.clip(P);g.fillStyle=b;if(k%2)g.fillRect(-r*1.2,-r*.18,r*2.4,r*.36);else{g.beginPath();g.moveTo(-r*1.2,r*.7);g.lineTo(r*1.2,-r*.7);g.lineTo(r*1.2,-r*.2);g.lineTo(-r*1.2,r*1.2);g.fill()}g.restore();g.lineWidth=r*.13;g.strokeStyle=luma(a)>.5?b:c||'#fff';g.stroke(P);
   // crosses croisées + balle
   g.strokeStyle=ink(a,'#ffffff',b);g.lineWidth=r*.11;g.lineCap='round';for(const s of[-1,1]){g.beginPath();g.moveTo(-s*r*.45,-r*.62);g.lineTo(s*r*.32,r*.32);g.quadraticCurveTo(s*r*.55,r*.62,s*r*.72,r*.2);g.stroke()}g.beginPath();g.fillStyle=ink(a,'#ffffff',b);g.arc(0,-r*.52,r*.13,0,7);g.fill();

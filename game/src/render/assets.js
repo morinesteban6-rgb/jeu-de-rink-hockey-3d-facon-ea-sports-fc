@@ -1,5 +1,6 @@
 // Chargement des ressources produites par Blender (glTF binaire) avec progression réelle.
 import * as THREE from 'three'; import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {loadLogos} from './kit.js';
 const BASE=new URL('../../assets/',import.meta.url).href;
 export const A={};
 const SIZES={'characters.glb':6054408,'characters_lod.glb':1500000,'animations.glb':1016384,'props.glb':285840,'crowd.glb':22860,'arena_gym.glb':450428,'arena_palais.glb':707128,'locker.glb':1162812};
@@ -7,8 +8,8 @@ async function buf(name,on){const r=await fetch(BASE+name);if(!r.ok)throw Error(
 const loader=new GLTFLoader();
 async function glb(name,on){const b=await buf(name,on);return new Promise((ok,ko)=>loader.parse(b,'',ok,ko))}
 const json=async n=>JSON.parse(new TextDecoder().decode(await buf(n,()=>{})));
-export async function loadCore(progress){const L=['characters.glb','characters_lod.glb','animations.glb','props.glb','crowd.glb'];const tot=L.reduce((s,n)=>s+SIZES[n],0);let got=0;const on=n=>{got+=n;progress(Math.min(1,got/tot))};
-  const [c,l,a,p,w,am,hd]=await Promise.all([...L.map(n=>glb(n,on)),json('anim_meta.json'),json('heads.json')]);A.chars=index(c);A.lod=index(l);A.anim=a;A.props=nodes(p);A.crowd=w;A.animMeta=am;A.heads=hd;return A}
+export async function loadCore(progress,logos=[]){const L=['characters.glb','characters_lod.glb','animations.glb','props.glb','crowd.glb'];const tot=L.reduce((s,n)=>s+SIZES[n],0);let got=0;const on=n=>{got+=n;progress(Math.min(1,got/tot))};
+  const [c,l,a,p,w,am,hd]=await Promise.all([...L.map(n=>glb(n,on)),json('anim_meta.json'),json('heads.json'),loadLogos(BASE+'logos/',logos)]);A.chars=index(c);A.lod=index(l);A.anim=a;A.props=nodes(p);A.crowd=w;A.animMeta=am;A.heads=hd;return A}
 export async function loadArena(kind,on=()=>{}){const k='arena_'+kind;if(!A[k]){const g=await glb(k+'.glb',on);A[k]={g:nodes(g),meta:await json(k+'.json')}}return A[k]}
 export async function loadLocker(){if(!A.locker)A.locker=await glb('locker.glb',()=>{});return A.locker}
 function nodes(g){const o={};g.scene.updateMatrixWorld(true);for(const c of g.scene.children)o[c.name]=c;return o}

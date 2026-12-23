@@ -1,7 +1,7 @@
 // Vrais clubs européens, saison 2026-2027 : les 11 clubs étrangers de la WSE Champions League et Reus.
 // Source : feuilles de match publiques (hoqueipatins.pt, wse.sidgad.com), novembre-décembre 2026.
 // Repris tels quels : clubs, noms, numéros, gardiens, cinq de départ. Estimés pour le jeu : postes, notes, âges, tailles, visages, motifs.
-// Aucun logo ni photo. Même interrupteur que la France : REEL dans france.js.
+// Même interrupteur que la France : REEL dans france.js.
 import {T} from './france.js';
 const E=(pool,...a)=>({pool,...T(...a)});
 export const EU=[
