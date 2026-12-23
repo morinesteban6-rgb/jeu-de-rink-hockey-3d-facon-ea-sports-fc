@@ -1,0 +1,4 @@
+import {play} from './util.mjs';const N=+process.argv[2]||12;const E={};let s=[0,0,0,0,0,0,0,0],T=Date.now();const sc=[];
+for(let i=0;i<N;i++){const m=play({seed:i+1,ko:i%3===0},(k,d)=>{const q=k==='state'?'st:'+d.state:k==='hit'?'hit:'+d.kind:k==='foul'?'foul:'+d.kind:k;E[q]=(E[q]||0)+1});sc.push(m.teams.map(t=>t.score).join('-')+(m.so?'tab':''));for(const t of m.teams){const S=t.stats;s[0]+=t.score;s[1]+=S.shots;s[2]+=S.sot;s[3]+=S.pass;s[4]+=S.passOk;s[5]+=t.fouls;s[6]+=S.blue;s[7]+=S.xg}}
+console.log(sc.join(' '));console.log('par équipe/match : buts',(s[0]/N/2).toFixed(2),'tirs',(s[1]/N/2).toFixed(1),'cadrés',(s[2]/N/2).toFixed(1),'passes',(s[3]/N/2).toFixed(0),'réussite',(100*s[4]/s[3]).toFixed(0)+'%','fautes',(s[5]/N/2).toFixed(1),'bleus',(s[6]/N/2).toFixed(2),'xg',(s[7]/N/2).toFixed(1),'|',((Date.now()-T)/N).toFixed(0),'ms/match');
+console.log(Object.entries(E).map(([k,v])=>k+':'+(v/N).toFixed(1)).join('  '));

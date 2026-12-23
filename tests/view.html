@@ -1,0 +1,11 @@
+<!DOCTYPE html><meta charset=utf8><style>body{margin:0;background:#000}canvas{width:100vw;height:100vh;display:block}</style><canvas id=c></canvas>
+<script type=importmap>{"imports":{"three":"../game/lib/three/three.module.js","three/addons/":"../game/lib/three/addons/"}}</script>
+<script type=module>
+import * as THREE from 'three';import {loadCore,A} from '../game/src/render/assets.js';import {initAnim} from '../game/src/render/anim.js';import {Engine} from '../game/src/render/engine.js';import {MatchView} from '../game/src/render/matchview.js';import {Match} from '../game/src/sim/match.js';
+const P=new URLSearchParams(location.search);await loadCore(()=>{});initAnim();const E=new Engine(c,P.get('q')||'haute');
+let id=1;const at=b=>{const o={};for(const k of['vit','acc','tir','pas','dri','def','phy','end','ref','pla'])o[k]=b;return o};const N=['MARCHAND','LEROUX','GARNIER','PETIT','BLANC','FAURE','ROUSSEL','HENRY','CARON','ADAM'];
+const T=(n,s,c,pt,cr,k)=>({team:{id:n,name:n,short:s,colors:c,crest:cr,sponsor:'ROLLTECH'},kit:{colors:c,pattern:pt,...k},squad:N.map((x,i)=>({id:id++,name:x,num:i+1,pos:i==0||i==9?'G':'A',ovr:78,attr:at(78),h:172+i*2}))});
+const m=new Match({home:T('Aiglons','NAN',['#0b3fa8','#ffffff'],'echarpe',0,{shorts:'#0b3fa8',socks:'#fff',gk:'#e8b400'}),away:T('Lions','QUE',['#d3122a','#111318'],'rayures',1,{shorts:'#111318',socks:'#d3122a',gk:'#18a558'}),seed:+(P.get('seed')||3),halfReal:180});
+const v=new MatchView(E);await v.load(m,{arena:P.get('a')||'palais',crowd:.9});m.start();if(P.get('cam'))v.dir.mode=P.get('cam');v.arena.moods(.35,.3);
+window.G={m,v,E,A,step(n){for(let i=0;i<n;i++){m.update(1/60);if(m.state==='half')m.nextPeriod();v.update(1/60,1/60)}},frame(){v.update(0,0);E.r.info.autoReset=false;E.r.info.reset();v.arena.renderReflection(E.r,E.cam);E.render();return E.r.info.render.calls+" draws "+E.r.info.render.triangles+' tris'},shot(px,py,pz,tx,ty,tz,f){v.dir.cut({f:(t,P,T)=>{P.set(px,py,pz);T.set(tx,ty,tz)},fov:f})},draws(){return JSON.stringify(E.r.info.memory)}};window.ready=1;
+</script>

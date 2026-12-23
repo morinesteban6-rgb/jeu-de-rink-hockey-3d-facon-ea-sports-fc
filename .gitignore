@@ -1,0 +1,15 @@
+out/*.blend1
+out/skin_*.png
+__pycache__/
+node_modules/
+www/
+android/keystore.properties
+*.jks
+*.keystore
+out/
+.env
+.env.*
+*.pem
+*.p12
+*.mobileprovision
+android/local.properties

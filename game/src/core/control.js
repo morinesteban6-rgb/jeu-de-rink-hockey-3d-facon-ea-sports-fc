@@ -1,0 +1,37 @@
+// Contrôle humain : traduit les intentions (stick + boutons) en actions de rink hockey, avec assistances réglables.
+import {GOAL,clamp,hyp,wrap,lerp} from '../sim/const.js'; import {chase,xg} from '../sim/ai.js';
+export class HumanControl{
+  constructor(m,team,o={}){this.m=m;this.t=team;this.o={passAssist:.8,shotAssist:.7,autoSwitch:true,...o};this.auto=0;this.rot=o.rot||null;this.cur=null}
+  /** cible de passe : cône autour de la visée, distance attendue selon l'appui */
+  target(p,ax,az,hold,far){let best=null,bs=9;const a0=Math.atan2(ax,az),want=far?9:lerp(4,13,clamp(hold/.45,0,1));for(const q of p.team.on){if(q===p||q.gk&&Math.abs(q.x-p.x)>9||q.fallT>0)continue;const dx=q.x+q.vx*.3-p.x,dz=q.z+q.vz*.3-p.z,d=hyp(dx,dz);if(d<1)continue;const a=Math.abs(wrap(Math.atan2(dx,dz)-a0));if(a>.55+.5*this.o.passAssist)continue;let s=a*1.5+Math.abs(d-want)*.045+(q.gk?.5:0);if(s<bs){bs=s;best=q}}return best}
+  update(dt,s){const m=this.m,t=this.t,b=m.ball;let p=t.ctrl;if(!p||p.off||!t.on.includes(p)){if(!t.lockPlayer||!t.lockPlayer.off){if(t.lockPlayer){t.ctrl=t.lockPlayer;p=t.ctrl;p.human=true}else m.switchPlayer(t);p=t.ctrl}if(!p||p.off)return}
+    let x=s.x,z=s.z;if(this.rot){const r=this.rot();[x,z]=[x*r[0]+z*r[1],x*r[2]+z*r[3]]}this.wz=z;const mag=hyp(x,z),own=m.owner===p,w=p.want;if(this.cur!==p){this.cur=p;p.charging=0;this.ph=0}
+    if(p.gk){this.goalkeeper(dt,s,p,x,z);return}
+    m.aimDir=null;w.face=null;w.brake=false;w.sprint=!!s.btn.sprint&&mag>.3;w.x=x;w.z=z;const f=p.fwd(),ax=mag>.25?x/mag:f[0],az=mag>.25?z/mag:f[1];
+    const free=m.state==='play'||m.state==='indirect'||m.state==='kickoff';if(!free){p.charging=0;w.x=w.z=0;return}
+    if(own)this.attack(dt,s,p,ax,az,mag,x,z);else this.defend(dt,s,p,ax,az,mag);}
+  shotAim(p,x,z,pow,precise){const m=this.m,t=p.team,gk=t.opp.on.find(q=>q.gk);let side;if(Math.abs(z)>.35)side=Math.sign(z);else{const o=gk?gk.z:0;side=o>.06?-1:o<-.06?1:(p.z>0?-1:1)}const k=this.o.shotAssist;const az=side*lerp(.45,.70,k)*(precise?1.04:1);let ay=pow<.33?.10:pow<.85?lerp(.16,.80,(pow-.33)/.52):lerp(.80,1.12,(pow-.85)/.15);if(precise)ay=pow<.3?.08:.80;return[az,ay]}
+  fire(p,s,pow,o={}){const pr=!!s.btn.precise,x=s.x,z=s.wz??this.wz;const[az,ay]=this.shotAim(p,x,z,pow,pr);return this.m.shoot(p,pr?Math.min(pow,.62):pow,az,ay,{...o})}
+  attack(dt,s,p,ax,az,mag,x,z){const m=this.m,w=p.want,exec=m.exec&&m.exec.taker===p;let e=null,ed=9;for(const q of p.team.opp.on){if(q.gk)continue;const d=hyp(q.x-p.x,q.z-p.z);if(d<ed){ed=d;e=q}}
+    p.shield=!!s.btn.shield;if(p.shield){w.sprint=false;w.x*=.62;w.z*=.62;if(e&&ed<3){p.sideWish=m.sideAway(p,e)>0?-1:1}}else if(!(p.skillT>0)&&p.speed()>.5)p.sideWish=p.side>0.1&&ed<1.8?1:-1;
+    if(p.shield)p.sideWish=e&&ed<3?p.sideWish:-1;if(mag<.15&&p.speed()>3)w.brake=!!s.btn.shield;
+    if(s.down.skill){const r=p.right();let sd;if(hyp(s.rx,s.rz)>.6)sd=(s.rx*r[0]+s.rz*r[1])>0?-1:1;else if(e&&ed<3.5){const c=mag>.3?(ax*r[0]+az*r[1]):0;sd=Math.abs(c)>.3?(c>0?-1:1):m.sideAway(p,e)>0?-1:1}else sd=p.side>0?-1:1;m.skill(p,sd)}
+    const passing=s.btn.pass||s.btn.lob||s.btn.through;m.aimDir=(passing||s.btn.shoot)?{x:ax,z:az}:null;m.aimTo=passing?this.target(p,ax,az,s.held.pass||s.held.lob||s.held.through,s.btn.lob):null;
+    if(s.btn.shoot&&!p.act){p.charging=Math.min(1,(p.charging||0)+dt/.72);this.kind='shoot'}else if(s.up.shoot&&p.charging>0){const c=p.charging;p.charging=0;this.fire(p,s,c)}else if(!s.btn.shoot)p.charging=0;
+    if(p.act)return;for(const[k,o]of[['pass',{}],['lob',{lob:true}],['through',{lead:1.9}]]){if(!(s.up[k]||s.held[k]>.55&&s.btn[k]&&this.lastP!==k))continue;if(s.held[k]>.55)this.lastP=k;const h=s.held[k];if(k==='lob'&&p.x*p.team.dir>GOAL.X-4.2&&p.x*p.team.dir<GOAL.X-1.2&&Math.abs(p.z)<2.6&&!exec){this.fire(p,s,.3,{lob:true});return}
+      const q=exec?null:this.target(p,ax,az,h,k==='lob');if(q)m.pass(p,q.x,q.z,{to:q,...o});else{const d=lerp(4,13,clamp(h/.5,0,1));m.pass(p,p.x+ax*d,p.z+az*d,o)}return}
+    if(!s.btn.pass&&!s.btn.lob&&!s.btn.through)this.lastP=null}
+  defend(dt,s,p,ax,az,mag){const m=this.m,w=p.want,b=m.ball,opp=m.owner&&m.owner.team!==p.team;p.shield=false;if(p.gk)return;const mine=m.passTo===p||(!m.owner&&hyp(b.x-p.x,b.z-p.z)<3.2);
+    // reprise : appui avant la réception
+    if(mine){if(s.btn.shoot){p.charging=Math.min(1,(p.charging||0)+dt/.6)}if(s.up.shoot){const c=Math.max(.35,p.charging||0);p.charging=0;const st={btn:{...s.btn},x:s.x,wz:this.wz};p.buffer={t:m.t,run:q=>this.fire(q,st,c,{quick:true,oneTimer:true})}}
+      if(s.up.pass){const q=this.target(p,ax,az,s.held.pass);p.buffer={t:m.t,run:r=>q?m.pass(r,q.x,q.z,{to:q}):m.pass(r,r.x+ax*7,r.z+az*7)}}
+      if(mag<.2){const c=chase(m,p),dx=c[1]-p.x,dz=c[2]-p.z,d=hyp(dx,dz);if(d>.35){w.x=dx/d*Math.min(1,d);w.z=dz/d*Math.min(1,d);w.sprint=d>3}}}
+    else{p.charging=0;if(m.lastTeam!==p.team||opp){if(s.down.pass)m.poke(p);if(s.down.shoot)m.block(p);if(s.down.lob||s.down.skill)m.duel(p);if(s.btn.shield){w.face=Math.atan2(b.x-p.x,b.z-p.z);w.sprint=false}
+        if(s.btn.through){const c=chase(m,p),dx=(m.owner?m.owner.x+m.owner.vx*.25-p.team.dir*.7:c[1])-p.x,dz=(m.owner?m.owner.z+m.owner.vz*.25:c[2])-p.z,d=hyp(dx,dz)||1;w.x=dx/d;w.z=dz/d;w.sprint=d>2.5;if(d<1)w.face=Math.atan2(b.x-p.x,b.z-p.z)}}
+      else if((s.down.pass||s.down.through)&&m.owner&&!m.owner.human&&!m.owner.gk){/* appel de balle (carrière joueur) */const o=m.owner;if(!o.act)m.pass(o,p.x,p.z,{to:p,lob:s.down.through})}}
+    if(p.team.lockPlayer)return;if(s.down.switch)m.switchPlayer(p.team,s.x,s.z);
+    this.auto-=dt;if(this.o.autoSwitch&&this.auto<0&&m.state==='play'&&m.lastTeam!==p.team&&!p.act){const d=hyp(b.x-p.x,b.z-p.z);if(d>6.5||(b.x-p.x)*-p.team.dir>4){let n=99;for(const q of p.team.on)if(!q.gk&&q!==p)n=Math.min(n,hyp(b.x-q.x,b.z-q.z)+((b.x-q.x)*-p.team.dir>1?3:0));if(n<d*.55){m.switchPlayer(p.team);this.auto=1.1}}}
+    if(!m.owner&&m.passTo&&m.passTo.team===p.team&&m.passTo!==p&&!m.passTo.gk)m.pickHuman(p.team,m.passTo)}
+  goalkeeper(dt,s,p,x,z){const m=this.m,b=m.ball,w=p.want,gx=-GOAL.X*p.team.dir;if(p.save){p.save.t+=dt;w.x=w.z=0;p.vx*=.86;p.vz*=.86;if(p.save.t>.72)p.save=null;return}w.sprint=w.brake=false;w.face=Math.atan2(b.x-p.x,b.z-p.z);w.x=x*.75;w.z=z*.75;p.x=clamp(p.x,Math.min(gx,gx+p.team.dir*3),Math.max(gx,gx+p.team.dir*3));p.z=clamp(p.z,-1.6,1.6);
+    if(m.owner===p){if(s.up.pass||s.up.shoot)m.gkClear(p);return}const low=s.down.pass,hi=s.down.shoot||s.down.lob;if(low||hi){const r=p.right(),l=x*r[0]+z*r[1];let side=0;if(Math.abs(l)>.25)side=l>0?-1:1;const kind=!side?(hi?(b.z-p.z)*r[1]>0?'gk_high_r':'gk_high_l':'gk_drop'):(hi?'gk_high_':'gk_low_')+(side>0?'l':'r');if(!side)side=kind.endsWith('l')?1:-1;p.save={t:0,z:p.z,y:hi?.8:.2,dz:-side*r[1]*.5,kind,h:p.h,side,T:.3};m.emit('gkdive',{p,kind})}}
+}

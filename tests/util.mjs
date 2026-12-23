@@ -1,0 +1,4 @@
+import {Match} from '../game/src/sim/match.js';
+let id=1;const at=(b,r)=>{const o={};for(const k of['vit','acc','tir','pas','dri','def','phy','end','ref','pla'])o[k]=Math.round(b+(r()-.5)*14);return o};
+export function squad(b=75,r=Math.random){return{name:'E'+b,squad:Array.from({length:10},(_,i)=>({id:id++,name:'J'+i,num:i+1,pos:i===0||i===9?'G':'A',ovr:b,attr:at(b,r)}))}}
+export function play(o={},onEv){const m=new Match({home:squad(o.a||75),away:squad(o.b||75),halfReal:o.half||180,seed:o.seed,difficulty:o.diff||'pro',knockout:o.ko,humans:[]});if(onEv)m.on(onEv);m.start();let n=0;while(m.state!=='end'&&n++<60*60*30){m.update(1/60);if(m.state==='half')m.nextPeriod();if(!Number.isFinite(m.ball.x+m.ball.y+m.ball.z))throw Error('NaN balle à '+m.t+' '+m.state)}if(m.state!=='end')throw Error('match non terminé '+m.state);return m}

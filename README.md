@@ -1,1 +1,24 @@
-# jeu-de-rink-hockey-3d-facon-ea-sports-fc
+# Rink Pro 27
+
+Simulation 3D de rink hockey (patins quad), pour iPhone, Android et navigateur.
+
+| Besoin | Commande |
+|---|---|
+| Jouer sur ordinateur | `npm start`, puis http://localhost:8080/game/ |
+| Tests (règles, carrières, ateliers) | `npm test` |
+| Préparer iOS et Android | `npm run mobile` (Node 24 ou plus) |
+| Ouvrir le projet Android / iOS | `npm run android` / `npm run ios` (Mac avec Xcode) |
+| Refabriquer les modèles Blender | voir `docs/BLENDER.md` |
+
+- `blender/` : scripts Python qui produisent tous les modèles et animations
+- `game/src/sim/` : règles, physique, IA (sans aucune dépendance graphique)
+- `game/src/render/` : affichage ; `audio/`, `ui/`, `modes/`, `core/`, `data/`
+- `mobile/` : lien avec le téléphone ; `android/`, `ios/` : projets natifs
+- `docs/` : architecture, choix du moteur, publication ; `store/` : captures et textes
+
+## Crédits
+
+- Corps et visages : MakeHuman / MPFB (CC0)
+- Voix de synthèse : jeux de données UPMC Pierre (CC BY-SA 4.0) et SIWIS (CC BY 4.0), avec Piper
+- Affichage : three.js (MIT) ; polices Barlow et Barlow Condensed (SIL OFL 1.1)
+- Clubs, joueurs et marques fictifs. Projet sans lien avec Electronic Arts.

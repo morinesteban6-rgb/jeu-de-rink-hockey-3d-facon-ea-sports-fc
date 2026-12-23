@@ -1,0 +1,13 @@
+// Règles et physique du match
+import test from 'node:test'; import assert from 'node:assert/strict'; import {Match} from '../game/src/sim/match.js'; import {Ball} from '../game/src/sim/ball.js'; import {RINK,GOAL,RULES,BALL,AREA} from '../game/src/sim/const.js'; import {squad,play} from './util.mjs';
+const mk=(o={})=>{const m=new Match({home:squad(75),away:squad(75),seed:7,difficulty:'pro',humans:[],...o});m.ev=[];m.on((k,e)=>m.ev.push([k,e]));m.start();return m};
+const run=(m,s)=>{for(let i=0;i<s*60;i++)m.update(1/60)};
+test('cotes officielles',()=>{assert.deepEqual([RINK.L,RINK.W,GOAL.W,GOAL.H,AREA.HZ*2,AREA.DEPTH],[40,20,1.70,1.05,9,5.40]);assert.equal(RULES.HALF,1500);assert.equal(RULES.POSSESSION,45);assert.ok(Math.abs(BALL.R*2-.072)<1e-9)});
+test('cinq joueurs par équipe dont un gardien, dix sur la feuille',()=>{const m=mk();for(const t of m.teams){assert.equal(t.on.length,5);assert.equal(t.on.filter(p=>p.gk).length,1);assert.equal(t.recs.length,10)}});
+test('la balle roule, ralentit et rebondit sur la balustrade',()=>{const b=new Ball();b.set(0,0);b.vx=12;b.vz=0;let hit=0,mx=0;for(let i=0;i<360;i++){b.step(1/60,k=>hit++);mx=Math.max(mx,b.x)}assert.ok(mx<=RINK.HX);assert.ok(hit>0||mx<RINK.HX-1);assert.ok(b.speed()<12)});
+test('la dixième faute d’équipe donne un coup franc direct',()=>{const m=mk();run(m,3);const[a,b]=m.teams;a.fouls=9;m.setState('play');const p=a.on[1],q=b.on[1];q.x=0;q.z=0;m.rand=()=>.99;m.give(q);m.foul(p,q);run(m,2);assert.equal(a.fouls,10);assert.ok(m.ev.some(([k,e])=>k==='direct'||JSON.stringify(e.kind||e.state||'')==='"direct"'))});
+test('carton bleu : infériorité de deux minutes, annulée sur but',()=>{const m=mk();run(m,2);const a=m.teams[0];const p=a.on[2];m.sanction(p);m.applyPenalties();assert.equal(a.on.length,4);assert.equal(a.pen[0].left,120)});
+test('45 secondes de possession au maximum',()=>{const m=mk();run(m,2);let v=0;m.on((k,e)=>{if(k==='violation')v++});const p=m.teams[0].on[1];m.clearPlay();p.x=5*m.teams[0].dir;p.z=0;m.ball.set(p.x+.5*p.team.dir,0);m.setState('play');m.give(p);m.shotClock=.01;run(m,.05);assert.ok(v>=1)});
+test('chaque carrière de match se termine et reste réaliste',()=>{let g=0;for(let i=1;i<=6;i++){const m=play({seed:i*31,half:90,diff:'amateur'});g+=m.teams[0].score+m.teams[1].score}assert.ok(g/6>2&&g/6<16,'moyenne '+g/6)});
+test('un match à élimination directe a toujours un vainqueur',()=>{for(let i=1;i<=8;i++){const m=play({seed:i*17,half:60,ko:true});assert.notEqual(m.result().win,-1)}});
+test('une équipe plus forte gagne le plus souvent',()=>{let w=0;for(let i=1;i<=10;i++){const r=play({seed:i*97,half:90,a:86,b:66}).result();if(r.score[0]>r.score[1])w++}assert.ok(w>=7,w+'/10')});
