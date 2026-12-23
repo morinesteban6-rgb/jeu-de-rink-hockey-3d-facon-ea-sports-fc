@@ -10,4 +10,4 @@ test('carton bleu : infériorité de deux minutes, annulée sur but',()=>{const 
 test('45 secondes de possession au maximum',()=>{const m=mk();run(m,2);let v=0;m.on((k,e)=>{if(k==='violation')v++});const p=m.teams[0].on[1];m.clearPlay();p.x=5*m.teams[0].dir;p.z=0;m.ball.set(p.x+.5*p.team.dir,0);m.setState('play');m.give(p);m.shotClock=.01;run(m,.05);assert.ok(v>=1)});
 test('chaque carrière de match se termine et reste réaliste',()=>{let g=0;for(let i=1;i<=6;i++){const m=play({seed:i*31,half:90,diff:'amateur'});g+=m.teams[0].score+m.teams[1].score}assert.ok(g/6>2&&g/6<16,'moyenne '+g/6)});
 test('un match à élimination directe a toujours un vainqueur',()=>{for(let i=1;i<=8;i++){const m=play({seed:i*17,half:60,ko:true});assert.notEqual(m.result().win,-1)}});
-test('une équipe plus forte gagne le plus souvent',()=>{let w=0;for(let i=1;i<=10;i++){const r=play({seed:i*97,half:90,a:86,b:66}).result();if(r.score[0]>r.score[1])w++}assert.ok(w>=7,w+'/10')});
+test('une équipe plus forte gagne le plus souvent',()=>{let w=0;for(let i=1;i<=24;i++){const r=play({seed:i*97,half:90,a:86,b:66}).result();if(r.score[0]>r.score[1])w++}assert.ok(w>=17,w+'/24')});

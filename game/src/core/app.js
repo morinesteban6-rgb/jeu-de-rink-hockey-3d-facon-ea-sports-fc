@@ -11,7 +11,7 @@ export class App{
   setQuality(q){this.opt.quality=q;this.saveOpt();const k=q==='auto'?this.pickQ():q;if(k!==this.engine.qk)this.engine.setQuality(k)}
   vols(){const o=this.opt;return{master:o.master,music:o.music,sfx:o.sfx,crowd:o.crowd,voice:o.voice}}
   saveOpt(){this.store.set('opt',this.opt);if(this.audio){this.audio.comm=this.opt.comm;this.audio.setVol(this.vols())}}
-  applyCustom(w=this.world){for(const id in this.custom)if(w[id]){const c=this.custom[id];Object.assign(w[id],{name:c.name,short:c.short,colors:c.colors,crest:c.crest,pattern:c.pattern});if(c.arena)w[id].arena=c.arena;if(c.names)for(const p of w[id].squad)if(c.names[p.num])p.name=c.names[p.num]}}
+  applyCustom(w=this.world){for(const id in this.custom)if(w[id]&&(this.custom[id].v||!/^fr/.test(id))){const c=this.custom[id];Object.assign(w[id],{name:c.name,short:c.short,colors:c.colors,crest:c.crest,pattern:c.pattern});if(c.arena)w[id].arena=c.arena;if(c.names)for(const p of w[id].squad)if(c.names[p.num])p.name=c.names[p.num]}}
   // ------------------------------------------------ écrans
   go(n,p={},reset){if(reset)this.stack=[];this.stack.push({n,p});this.render()}
   back(k=1){while(k--&&this.stack.length>1)this.stack.pop();this.render()}

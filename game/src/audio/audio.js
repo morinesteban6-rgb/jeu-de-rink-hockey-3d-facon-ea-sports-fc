@@ -1,4 +1,5 @@
 // Son : tout est synthétisé en temps réel (patins, balle, crosses, foule, sirène, musique), sauf les voix (paquet voice.bin).
+import {REEL} from '../data/france.js';
 const BASE=new URL('../../assets/',import.meta.url).href;const rnd=(a,b)=>a+Math.random()*(b-a);
 export class GameAudio{
   constructor(){this.vol={master:.8,music:.45,sfx:.8,crowd:.7,voice:1};this.ctx=null;this.q=[];this.sub=()=>{};this.last={};this.clip=new Map();this.speaking=0}
@@ -41,7 +42,7 @@ export class GameAudio{
       const ns=(f,v,d,q=.8,ty='bandpass')=>{const s=c.createBufferSource();s.buffer=this.noise;const F=c.createBiquadFilter();F.type=ty;F.frequency.value=f;F.Q.value=q;const g=c.createGain();g.gain.setValueAtTime(v,T);g.gain.exponentialRampToValueAtTime(.001,T+d);s.connect(F);F.connect(g);g.connect(this.b.music);s.start(T,Math.random()*3,d+.02)};if(i===4||i===12)ns(1700,.24,.16);if(sec>0||bar%8>3)ns(8000,i%4===2?.09:.045,.05,.7,'highpass');
       if(i===0&&bar%2===0)for(const s of C)nt(n(s+12)*rnd(.998,1.002),'sawtooth',.045,2.0,1300,.08);if(sec>=1){const ar=[0,2,3,1,2,0,3,2][(i>>1)%8];if(i%2===0)nt(n(C[ar]+24),'square',.030,.16,2600)}if(sec===2&&[0,3,6,8,11,14].includes(i))nt(n([12,15,19,17,15,10][(i*5+bar)%6]+12),'triangle',.10,.28,3000);this.nt+=S*(i%2?.94:1.06);this.st++}},60)}
   // ------------------------------------------------ commentaires
-  async loadVoice(){if(this.vb)return;try{const[i,b]=await Promise.all([fetch(BASE+'voice.json').then(r=>r.json()),fetch(BASE+'voice.bin').then(r=>r.arrayBuffer())]);this.vi=i;this.vb=b}catch(e){this.vi=null}}
+  async loadVoice(){if(this.vb)return;try{const[i,b]=await Promise.all([fetch(BASE+'voice.json').then(r=>r.json()),fetch(BASE+'voice.bin').then(r=>r.arrayBuffer())]);if(REEL)for(const k in i)if(k.startsWith('#fr'))delete i[k];/* voix enregistrées avec les anciens clubs fictifs */this.vi=i;this.vb=b}catch(e){this.vi=null}}
   has(k){return this.vi&&this.vi[k]}
   /** seq : liste de clés ; prio : 0 ambiance … 3 but ; interrompt les annonces moins importantes */
   say(seq,prio=1,o={}){if(!this.comm||!this.vi||!this.ctx||this.mute)return false;seq=seq.filter(k=>this.vi[k]);if(!seq.length)return false;const now=this.ctx.currentTime;if(this.cur&&now<this.cur.end){if(prio<this.cur.prio||prio===this.cur.prio&&!o.queue){return false}if(o.queue){if(this.q.length<3)this.q.push([seq,prio,o]);return true}this.stopVoice()}else if(prio===0&&now-(this.cur?.end||0)<(o.gap??3))return false;this.playSeq(seq,prio,o);return true}

@@ -1,5 +1,5 @@
 // Compétitions : championnat aller-retour, coupe à élimination directe, poules + phase finale. État 100 % JSON.
-import {rng} from '../sim/const.js';
+import {rng} from '../sim/const.js'; import {LEAGUES} from '../data/world.js';
 const KO=n=>({2:'Finale',4:'Demi-finales',8:'Quarts de finale',16:'Huitièmes de finale',32:'Seizièmes de finale'})[n]||'Tour préliminaire';
 const shuf=(a,r)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 /** calendrier : méthode du cercle, domicile/extérieur alternés */
@@ -28,8 +28,8 @@ export function scorers(c,W,n=10){const P={};for(const id of c.teams)for(const p
 /** enregistre un match réellement joué */
 export function record(c,fx,res){fx.s=res.score.slice();if(res.so)fx.so=res.so.slice();fx.played=true;for(const T of res.players)for(const p of T)if(p.g)c.sc[p.id]=(c.sc[p.id]||0)+p.g}
 export const TOURNEYS={
- elite:{n:'Championnat Élite',d:'10 clubs, 18 journées aller-retour',make:(W,s)=>makeLeague('elite','Championnat Élite',ids(W,'fr1'),s)},
- coupe:{n:'Coupe nationale',d:'16 clubs, élimination directe',make:(W,s)=>makeCup('coupe','Coupe nationale',[...ids(W,'fr1'),...ids(W,'fr2').slice(0,6)],s)},
+ elite:{n:LEAGUES.fr1.name,d:`${LEAGUES.fr1.clubs.length} clubs, ${LEAGUES.fr1.clubs.length*2-2} journées aller-retour`,make:(W,s)=>makeLeague('elite',LEAGUES.fr1.name,ids(W,'fr1'),s)},
+ coupe:{n:'Coupe nationale',d:'16 clubs, élimination directe',make:(W,s)=>makeCup('coupe','Coupe nationale',[...ids(W,'fr1'),...ids(W,'fr2').slice(0,16-ids(W,'fr1').length)],s)},
  europe:{n:'Ligue européenne des clubs',d:'16 clubs, 4 poules puis phase finale',make:(W,s)=>makeGroups('europe','Ligue européenne',pots([...ids(W,'eu'),...ids(W,'fr1').slice(0,4)],W,s),s)},
  euro:{n:'Championnat d’Europe des nations',d:'8 sélections, 2 poules puis demi-finales',make:(W,s)=>makeGroups('euro','Championnat d’Europe',pots(['ESP','POR','ITA','FRA','SUI','GER','ENG','AUT'].map(x=>'nat_'+x),W,s),s)},
  monde:{n:'Coupe du monde',d:'16 sélections, 4 poules puis phase finale',make:(W,s)=>makeGroups('monde','Coupe du monde',pots(ids(W,'nat'),W,s),s)}};
