@@ -1,17 +1,17 @@
 // Ouverture d'un paquet : le sachet en 3D au milieu de la salle, la déchirure, puis l'entrée du meilleur joueur.
 import * as THREE from 'three';
-const W=.6,H=.84,CUT=.855,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},out=x=>1-(1-cl(x))**3;
+export const W=.6,H=.84;const CUT=.855,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},out=x=>1-(1-cl(x))**3;
 /** forme du sachet gonflé, soudé en haut et en bas, plissé près des soudures */
 function relief(u,v){const e=Math.min(v,1-v),s=Math.min(u,1-u),puff=.085*Math.pow(sm(.045,.42,e),.7)*Math.pow(sm(0,.42,s),.75),pl=Math.exp(-Math.max(0,e-.05)*13);
   return puff+(e>.05?pl*.0075*Math.sin(u*78+Math.sin(v*21)*1.3):.0022*Math.sin(v*900))+sm(0,.1,e)*sm(0,.1,s)*.0045*(Math.sin(u*13+v*19)*Math.sin(u*7-v*23+1)+.5*Math.sin(u*31+v*11))}
-function sheet(v0,v1,nx,ny){const P=[],UV=[],I=[];for(const s of[1,-1]){const o=P.length/3;for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const u=i/nx;let v=v0+(v1-v0)*j/ny;if((j===0&&v0>0)||(j===ny&&v1<1))v+=(i%2?.006:-.006)+.004*Math.sin(i*2.7);const e=(j===ny&&v1===1||j===0&&v0===0)&&i%2?.006:0;P.push((u-.5)*W,(v-.5)*H-(v0===0?-e:e),s*Math.max(.0012,relief(u,v)));UV.push(s>0?u:1-u,v)}
+export function sheet(v0,v1,nx,ny){const P=[],UV=[],I=[];for(const s of[1,-1]){const o=P.length/3;for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const u=i/nx;let v=v0+(v1-v0)*j/ny;if((j===0&&v0>0)||(j===ny&&v1<1))v+=(i%2?.006:-.006)+.004*Math.sin(i*2.7);const e=(j===ny&&v1===1||j===0&&v0===0)&&i%2?.006:0;P.push((u-.5)*W,(v-.5)*H-(v0===0?-e:e),s*Math.max(.0012,relief(u,v)));UV.push(s>0?u:1-u,v)}
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=o+j*(nx+1)+i,b=a+1,c=a+nx+1,d=c+1;s>0?I.push(a,b,d,a,d,c):I.push(a,d,b,a,c,d)}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));g.setIndex(I);g.computeVertexNormals();return g}
-const glow=(frag,U)=>new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 uC;uniform float uA,uT;varying vec2 vUv;'+frag});
+export const glow=(frag,U)=>new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 uC;uniform float uA,uT;varying vec2 vUv;'+frag});
 const V=new THREE.Vector3(),T=new THREE.Vector3(),O=new THREE.Object3D(),C=new THREE.Color();
 export class Opening{
   /** o : {box (élément tenu à l'écran), art (canvas du sachet), color, colors (confettis)} */
-  constructor(M,o){this.M=M;this.o=o;this.t0=performance.now();this.ph='idle';this.pt=0;this.k=0;this.want=0;this.dir=1;this.rx=this.ry=this.tx=this.ty=0;this.dark=0;this.col=new THREE.Color(o.color);const g=this.g=new THREE.Group();g.userData.noReflect=true;M.g.add(g);
+  constructor(M,o){M.op?.dispose();this.M=M;this.o=o;this.t0=performance.now();this.ph='idle';this.pt=0;this.k=0;this.want=0;this.dir=1;this.rx=this.ry=this.tx=this.ty=0;this.dark=0;this.col=new THREE.Color(o.color);const g=this.g=new THREE.Group();g.userData.noReflect=true;M.g.add(g);
     const E=M.E,a=M.a;this.keep={fov:E.cam.fov,glow:E.halo??.15,li:a.L.map(l=>l.intensity),m:M.L.map(l=>l.isLight?[l.color.clone(),l.intensity,l.position.clone()]:null),env:E.scene.environmentIntensity,dof:E.dof};
     this.U={uC:{value:this.col},uA:{value:0},uT:{value:0}};
     // halo tournant derrière le sachet ou le joueur
