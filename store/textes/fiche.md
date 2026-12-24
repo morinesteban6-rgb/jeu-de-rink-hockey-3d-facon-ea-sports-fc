@@ -18,7 +18,7 @@ Le rink hockey a son jeu : patins quad, balle, piste 40 x 20 et règles officiel
 - Entraînement : passes, tirs, slalom, gardien, penalties, situations
 - Coups francs directs, penalties, cartons bleus, 45 secondes de possession
 - Commentaires en français, ralentis, public animé
-- Ultimate Pro : cartes, paquets, divisions, marché et défis
+- Ultimate Pro : cartes, paquets, divisions, Week-end Champions, Draft, marché, saison, défis et album
 - Écran tactile ou manette
 
-Sans publicité, jouable sans connexion. Sans achat. Clubs, joueurs et marques sont fictifs.
+Sans publicité, jouable sans connexion. Achats intégrés facultatifs : des jetons, qui ouvrent notamment des paquets au contenu aléatoire (chances affichées dans le jeu). Clubs, joueurs et marques sont fictifs.

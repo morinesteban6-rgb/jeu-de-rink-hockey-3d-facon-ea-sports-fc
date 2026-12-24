@@ -1,10 +1,10 @@
 // Entrée de l'application iOS/Android : relie le jeu aux fonctions du téléphone, puis lance le jeu.
-import {SystemBars} from '@capacitor/core'; import {App} from '@capacitor/app'; import {Haptics,ImpactStyle} from '@capacitor/haptics'; import {Preferences} from '@capacitor/preferences';
+import {SystemBars} from '@capacitor/core'; import {App} from '@capacitor/app'; import {Haptics,ImpactStyle} from '@capacitor/haptics'; import {Preferences} from '@capacitor/preferences'; import {shop} from './shop.js';
 const K='rinkpro27:';
 // iOS peut vider le stockage web : chaque sauvegarde est doublée dans le stockage natif puis restaurée au démarrage.
 async function restore(){const{keys}=await Preferences.keys();for(const k of keys)if(k.startsWith(K)){const{value}=await Preferences.get({key:k});const l=localStorage.getItem(k);const at=s=>{try{return JSON.parse(s).at||0}catch{return -1}};if(value&&(!l||at(value)>at(l)))localStorage.setItem(k,value)}
   for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(K)&&!keys.includes(k))await Preferences.set({key:k,value:localStorage.getItem(k)})}}
-window.native={mobile:true,
+window.native={mobile:true,shop,
   haptic(p){Haptics.impact({style:p>.6?ImpactStyle.Heavy:p>.3?ImpactStyle.Medium:ImpactStyle.Light}).catch(()=>{})},
   save(k,v){this.saved=(v==null?Preferences.remove({key:k}):Preferences.set({key:k,value:v})).then(()=>true,e=>{console.error('sauvegarde native',e);return false})},
   exit(){App.exitApp()}};

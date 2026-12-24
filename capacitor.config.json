@@ -3,6 +3,17 @@
   "appName": "HC 27",
   "webDir": "www",
   "backgroundColor": "#07090d",
-  "ios": {"contentInset": "never", "scrollEnabled": false, "allowsLinkPreview": false},
-  "android": {"allowMixedContent": false}
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "allowsLinkPreview": false
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "NativePurchases": {
+      "autoFinishTransactions": false
+    }
+  }
 }
