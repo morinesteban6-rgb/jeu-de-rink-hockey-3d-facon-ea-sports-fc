@@ -50,7 +50,7 @@ export class PlayerView{
   constructor(p,ch){this.p=p;this.c=ch;this.lastAct=null;this.lastSave=null;this.cel=false;this.roll=0;this.pitch=0;this.slide=0;this.vis=1;this.px=p.x;this.pz=p.z;this.fell=false}
   update(dt,m,cam){const p=this.p,a=this.c.anim,b=m.ball,sp=p.speed(),f=p.fwd(),fw=p.vx*f[0]+p.vz*f[1],r=p.right(),lat=p.vx*r[0]+p.vz*r[1];this.c.root.visible=!p.off;if(p.off)return;const T={};const own=m.owner===p;let rate=.9;
     if(p.gk){const q=clamp(Math.abs(lat)/1.2,0,1),far=hyp(b.x-p.x,b.z-p.z)>19&&!m.shot;if(far){T.gk_stand=1;rate=.8}else{T.gk_idle=1-q;T.gk_move=q;rate=1.1+Math.abs(lat)*.5}
-      if(p.save&&p.save!==this.lastSave){const s=p.save;a.play(s.kind,{from:.10,speed:1.15,fade:.055})}this.lastSave=p.save;const ds=p.save?clamp(p.save.dz,-.62,.62)*clamp(p.save.t*7,0,1)*clamp((.85-p.save.t)*3,0,1):0;this.slide+=(ds-this.slide)*(1-Math.exp(-dt*22))}
+      if(p.save&&p.save!==this.lastSave){const s=p.save;a.play(s.kind,{from:.10,speed:1.15,fade:.055})}this.lastSave=p.save;const ds=p.save?clamp(p.save.dz,-.62,.62)*clamp(p.save.t*7,0,1)*clamp(((p.save.kind.startsWith('gk_split')?1.05:.85)-p.save.t)*3,0,1):0;this.slide+=(ds-this.slide)*(1-Math.exp(-dt*22))}
     else{this.slide=0;const s01=clamp(sp/7.6,0,1),push=hyp(p.want.x,p.want.z)>.25;if(fw<-.6&&sp>.8){T.back=1;rate=.55+sp*.13}
       else if(p.braking&&sp>1.8){T.brake=1;a.wasBrake=1}
       else{const turn=clamp((Math.abs(p.lean)-.32)*2.2,0,1)*clamp((sp-2)/2,0,1);const idle=clamp(1-sp/1.3,0,1),defn=!own&&m.lastTeam!==p.team&&sp<3?1:0;T[defn?'ready':'idle']=idle;const go=(1-idle)*(1-turn);if(turn>.02)T[p.lean>0?'turn_l':'turn_r']=turn*(1-idle);const gl=push?0:.85;T.glide=go*gl;const spr=p.want.sprint?clamp((sp-5)/2,0,1):0;const base=own?'carry':'skate';T.sprint=go*(1-gl)*spr;T[base]=(T[base]||0)+go*(1-gl)*(1-spr);rate=.52+sp*.095}}
@@ -58,8 +58,10 @@ export class PlayerView{
     this.lastAct=p.act;
     if(p.fallT>0&&!this.fell){this.fell=true;a.play('fall',{fade:.10})}if(p.fallT<=0)this.fell=false;
     // célébrations
-    if(p.celeb&&!this.cel){this.cel=true;const c=p.celeb;this.celK=c.main?['cele_slide','cele_plane','cele_arms','cele_fist'][c.kind]:['cele_arms','cele_fist','cele_arms','clap'][c.kind];a.play(this.celK,{dur:4.6,fade:.25,lower:this.celK==='cele_plane'||this.celK==='cele_fist'?.25:undefined})}if(!p.celeb&&this.cel){this.cel=false;a.stop()}
-    if(m.state==='goal'&&!p.celeb&&!p.gk&&!this.sad){this.sad=true;a.play('sad',{dur:4,fade:.4,lower:.9})}if(m.state!=='goal'&&this.sad){this.sad=false;a.stop()}
+    if(p.celeb&&!this.cel){this.cel=true;const c=p.celeb;this.celK=c.main?['cele_slide','cele_plane','cele_arms','cele_fist','cele_ear','cele_point','cele_arms'][c.kind]:['cele_arms','cele_fist','cele_hug','clap','cele_hug','cele_point','cele_hug'][c.kind];a.play(this.celK,{dur:4.6,fade:.25,lower:this.celK==='cele_slide'?undefined:.25})}if(!p.celeb&&this.cel){this.cel=false;a.stop()}
+    if(m.state==='goal'&&!p.celeb&&!this.sad){this.sad=true;const won=p.team===m.goalTeam;if(p.gk)a.play(won?'gk_cele':'gk_sad',{dur:4,fade:.4});else a.play(['sad','miss_head','miss_knees','sad'][p.mood||0],{dur:4,fade:.4,lower:.9,hold:1})}
+    // réactions : occasion manquée, arrêt, contact
+    if(p.react!==this.rx){this.rx=p.react;if(p.react&&m.t-p.react.t<.3&&(!p.act||p.gk)){a.play(p.react.k,{dur:p.react.d,fade:.16,lower:p.react.up});this.rk=p.react.k}}if(this.rk){if(!a.act||a.act.name!==this.rk)this.rk=null;else if(!p.gk&&!this.rk.startsWith('bump')&&(own||p.act||hyp(b.x-p.x,b.z-p.z)<2.2)){a.stop();this.rk=null}}if(m.state!=='goal'&&this.sad){this.sad=false;a.stop()}
     // préparation du tir (bouton maintenu)
     if(p.charging>0&&own){if(!a.act||a.act.name!=='shot_slap'){a.play('shot_slap',{from:.05,fade:.12,lower:.35});a.act.held=true}a.act.ph=.05+.34*Math.min(1,p.charging*1.3)}else if(a.act&&a.act.held){a.act.held=false;if(!p.act)a.stop()}
     const dx=b.x-this.px-0,dz=b.z-this.pz,ch=Math.cos(p.h),sh=Math.sin(p.h),lx=dx*ch-dz*sh,lz=dx*sh+dz*ch,d=hyp(dx,dz);const o={look:d>.4?Math.atan2(lx,lz):0,lookW:p.celeb?0:.8,two:!p.gk};

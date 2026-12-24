@@ -13,7 +13,7 @@ export function initAnim(){const R=A.chars;NB=R.names.length;R.names.forEach((n,
   GR={};const S=A.animMeta;for(const s of['l','r']){const g=S.grip[s],h=b2g(S.skeleton['hand_'+s][0]);GR[s]={off:b2g(g.point).sub(h),axis:b2g(g.axis).normalize(),fwd:b2g(g.fwd).normalize(),h,sh:b2g(S.skeleton['upperarm_'+s][0]),el:b2g(S.skeleton['lowerarm_'+s][0])};const r=GR[s];r.L1=r.el.distanceTo(r.sh);r.L2=r.h.distanceTo(r.el);r.r0=V().crossVectors(V().subVectors(r.el,r.sh),V().subVectors(r.h,r.el)).normalize();r.fu=frame(V().subVectors(r.el,r.sh),r.r0,Q());r.fl=frame(V().subVectors(r.h,r.el),r.r0,Q());r.fh=frame(r.axis,r.fwd,Q())}}
 const m4=M(),x1=V(),y1=V(),z1=V();
 function frame(d,n,out){x1.copy(d).normalize();y1.copy(n).addScaledVector(x1,-n.dot(x1)).normalize();z1.crossVectors(x1,y1);m4.makeBasis(x1,y1,z1);return out.setFromRotationMatrix(m4)}
-export const HANDS2=new Set(['idle','ready','skate','sprint','carry','glide','back','turn_l','turn_r','brake','pass','shot_wrist','shot_slap','shot_lob','receive','duel','block']);
+export const HANDS2=new Set(['idle','ready','skate','sprint','carry','glide','back','turn_l','turn_r','brake','pass','shot_wrist','shot_slap','shot_lob','shot_back','shot_one','miss_knees','receive','duel','block']);
 const t1=V(),t2=V(),t3=V(),t4=V(),t5=V(),t6=V(),q1=Q(),q2=Q(),q3=Q(),q4=Q(),hp=V(),wr=V();
 export class Pose{constructor(){this.q=new Float32Array(NB*4);this.pv=new Float32Array(3);this.st=new Float32Array(3);this.w=0}
   clear(){this.q.fill(0);this.pv.fill(0);this.st.fill(0);this.w=0}

@@ -78,9 +78,11 @@ export class Brain{
     let free=[0,1,2,3];if(lead&&!lead.gk){const d=j=>hyp(pos[j][0]-lead.x,pos[j][1]-lead.z)-(j===this.used?2.6:0);this.used=free.slice().sort((a,b)=>d(a)-d(b))[0];free=free.filter(j=>j!==this.used)}
     const ps=field.filter(p=>p!==lead&&!(p.cutT>0)),low=Math.min(...free.map(j=>F[j][0])),R=match(ps,free.length,(p,k)=>{const j=free[k];return hyp(pos[j][0]-p.x-p.vx*.3,pos[j][1]-p.z-p.vz*.3)-(p.slotK===j?2.6:0)-(F[j][0]===low?4:0)});ps.forEach((p,i)=>{p.slotK=R[i]>=0?free[R[i]]:null;p.home=p.slotK!=null?pos[p.slotK]:[p.x,p.z]})}
   support(p,dt){const m=this.m,t=this.t,o=t.opp,b=m.ball,own=m.owner||this.lead;p.think-=dt;if(p.cutT>0)p.role='cut';else if(p.think<=0||!p.tgt||p.role==='cut'){p.role='spot';p.think=.30+.25*m.rand();const[hx,hz]=p.home||[p.x,p.z];let bs=-9,bt=null;
+      // porteur pressé : le partenaire le plus proche vient se montrer, plus vite et plus loin de son marqueur
+      let hot=false;if(own&&own!==p&&!own.gk){const od=hyp(own.x-p.x,own.z-p.z);let e=9;for(const q of o.on)if(!q.gk)e=Math.min(e,hyp(q.x-own.x,q.z-own.z));if(e<2.1){hot=true;for(const q of t.on)if(q!==p&&q!==own&&!q.gk&&hyp(own.x-q.x,own.z-q.z)<od)hot=false}}if(hot)p.think=.14;
       // autour de sa place : démarqué, ligne de passe ouverte, loin des coéquipiers, sans gigoter
-      for(let c=0;c<8;c++){const a=c*1.047,r=c===6?0:1.7,x=c===7?(p.tgt?p.tgt[0]:hx):clamp(hx+Math.cos(a)*r,-18.8,18.6),z=c===7?(p.tgt?p.tgt[1]:hz):clamp(hz+Math.sin(a)*r,-9.2,9.2);if(c===7&&hyp(x-hx,z-hz)>2)continue;let op=9,ln=9,sm=9;for(const e of o.on){op=Math.min(op,hyp(e.x-x,e.z-z));if(own){const[s]=segDist(e.x,e.z,own.x,own.z,x,z);ln=Math.min(ln,s)}}for(const q of t.on)if(q!==p&&!q.gk){const T=q===own||q.human||!q.tgt?[q.x,q.z]:q.tgt;sm=Math.min(sm,hyp(T[0]-x,T[1]-z))}
-        const s=Math.min(op,2.6)*.20+Math.min(ln,1.5)*.36+Math.min(sm,4.5)*.24-(c===6?0:.06)-hyp(x-p.x,z-p.z)*.03+(c===7?.14:0);if(s>bs){bs=s;bt=[x,z]}}p.tgt=bt}
+      for(let c=0;c<8;c++){const a=c*1.047,r=c===6?0:hot?2.5:1.7,x=c===7?(p.tgt?p.tgt[0]:hx):clamp(hx+Math.cos(a)*r,-18.8,18.6),z=c===7?(p.tgt?p.tgt[1]:hz):clamp(hz+Math.sin(a)*r,-9.2,9.2);if(c===7&&hyp(x-hx,z-hz)>2)continue;let op=9,ln=9,sm=9;for(const e of o.on){op=Math.min(op,hyp(e.x-x,e.z-z));if(own){const[s]=segDist(e.x,e.z,own.x,own.z,x,z);ln=Math.min(ln,s)}}for(const q of t.on)if(q!==p&&!q.gk){const T=q===own||q.human||!q.tgt?[q.x,q.z]:q.tgt;sm=Math.min(sm,hyp(T[0]-x,T[1]-z))}
+        const s=Math.min(op,2.6)*.20+Math.min(ln,1.5)*(hot?.55:.36)+Math.min(sm,4.5)*.24-(c===6?0:.06)-hyp(x-p.x,z-p.z)*.03+(c===7?.14:0);if(s>bs){bs=s;bt=[x,z]}}p.tgt=bt}
     const far=hyp(p.tgt[0]-p.x,p.tgt[1]-p.z);go(p,p.tgt[0],p.tgt[1],{sprint:far>3.2||p.cutT>0,face:far<2.2?Math.atan2(b.x-p.x,b.z-p.z):null});
     if(own&&own!==p&&own.team===t){const dx=p.x-own.x,dz=p.z-own.z,d=hyp(dx,dz)||1;if(d<2.6){const k=(1-d/2.6)*.9;p.want.x+=dx/d*k;p.want.z+=dz/d*k;const l=hyp(p.want.x,p.want.z);if(l>1){p.want.x/=l;p.want.z/=l}}}}   // laisse de l'air au porteur
   // --------------------------------------------------------------- défense
@@ -88,22 +90,33 @@ export class Brain{
     // un défenseur par attaquant, au moindre trajet, côté but ; on garde son joueur tant que l'échange n'apporte rien
     const T=th.slice(0,Math.max(ds.length,own&&own.team===o?1:0));if(own&&own.team===o&&!own.gk&&!T.includes(own))T[T.length-1]=own;const R=match(ds,T.length,(p,j)=>{const q=T[j],dx=gx-q.x,l=hyp(dx,q.z)||1,k=Math.min(1.2,l*.3),d=hyp(p.x-q.x-dx/l*k,p.z-q.z+q.z/l*k);return d*(q===own?1.5:1)+(q===own&&l<9&&((p.x-q.x)*dx-(p.z-q.z)*q.z)/l<-.2?2.2*t.diff.press:0)-(p.lastMark===q?1.5:0)});
     this.wall=null;if(own&&own.team===o&&!own.gk){const l=hyp(gx-own.x,own.z);if(l<10.5){let open=true,b=null,bd=99;for(const p of t.on){if(p.gk||p.fallT>0)continue;const[s,k]=segDist(p.x,p.z,own.x,own.z,gx,0);if(s<.75&&k>.04)open=false}if(open){const e=Math.min(l*.5,2.6),x=own.x+(gx-own.x)/l*e,z=own.z-own.z/l*e;for(const p of ds){const d=hyp(p.x-x,p.z-z);if(d<bd){bd=d;b=p}}if(b)this.wall={p:b,x:x+own.vx*.2,z:z+own.vz*.2}}}}
+    // attaquants lancés contre défenseurs revenus : le dernier homme gère le surnombre
+    this.under=null;if(own&&own.team===o&&!own.gk){const s=Math.sign(gx),up=th.filter(q=>q.x*s>2&&q.x*s>own.x*s-3),bk=t.on.filter(p=>!p.gk&&p.fallT<=0&&p.x*s>own.x*s+.4);if(up.length>bk.length&&bk.length===1&&!bk[0].human&&own.x*s<12.5)this.under=bk[0]}
     let i=0;ds.forEach((p,n)=>{const q=R[n]>=0?T[R[n]]:null;p.press=!!q&&q===own;p.mark=q;if(q)p.lastMark=q;else p.zoneI=i++})}
   defend(p,dt,D){const m=this.m,t=this.t,b=m.ball,gx=-GOAL.X*t.dir,q=p.mark,f=Math.atan2(b.x-p.x,b.z-p.z);
     if(this.wall&&this.wall.p===p&&!p.press){go(p,this.wall.x,this.wall.z,{sprint:true,face:hyp(p.x-this.wall.x,p.z-this.wall.z)<2?f:null});if(hyp(b.x-p.x,b.z-p.z)<1.5&&!p.act&&p.cool<=0&&m.rand()<dt*1.6*D.poke)m.poke(p);return}
     if(q&&p.press){const dx=gx-q.x,dz=-q.z*.85,l=hyp(dx,dz)||1,u=q.x*-t.dir,high=clamp((u+17)/20,0,1);        // u : profondeur vers notre but
       let gap=lerp(1.05,3.4,clamp((1-this.press)*(1-high)*1.4,0,1));if(u>5)gap=1.0;const lead=.28;const tx=q.x+q.vx*lead+dx/l*gap,tz=q.z+q.vz*lead+dz/l*gap,d=hyp(q.x-p.x,q.z-p.z);
       go(p,tx,tz,{sprint:d>3.2,face:d<4?Math.atan2(q.x-p.x,q.z-p.z):null});const bd=hyp(b.x-p.x,b.z-p.z);
-      if(q.act&&q.act.kind==='shot'&&q.act.t<q.act.ev&&d<4.5&&!p.act&&m.rand()<dt*7*D.press*(p.a.def*.01)){m.block(p);return}
+      if(q.act&&q.act.kind.startsWith('shot')&&q.act.t<q.act.ev&&d<4.5&&!p.act&&m.rand()<dt*7*D.press*(p.a.def*.01)){m.block(p);return}
       if(bd<1.65&&!p.act&&p.cool<=0){const open=q.shield?.4:1;if(m.rand()<dt*2.3*D.poke*open*(.5+p.a.def*.007)*(q.act?1.6:1))m.poke(p)}return}
-    if(q){const zone=t.tactics.def==='zone',danger=clamp((q.x*-t.dir+2)/14,0,1);const gl=hyp(gx-q.x,q.z)||1;let k=Math.max(lerp(.36,.12,danger)+(zone?.07:0),danger>.6?Math.min(.5,(gl>7?1.9:1.05)*Math.min(1,D.press*1.15)/gl):0);const px=q.x+q.vx*.22,pz=q.z+q.vz*.22;let tx=lerp(px,gx,k),tz=lerp(pz,0,k*.9);const bx=b.x-tx,bz=b.z-tz,bl=hyp(bx,bz)||1;const sh=Math.min(.65,bl*.12);tx+=bx/bl*sh;tz+=bz/bl*sh;
+    if(q){const zone=t.tactics.def==='zone',danger=clamp((q.x*-t.dir+2)/14,0,1);const gl=hyp(gx-q.x,q.z)||1;let k=Math.max(lerp(.36,.12,danger)+(zone?.07:0),danger>.6?Math.min(.5,(gl>7?1.9:1.05)*Math.min(1,D.press*1.15)/gl):0);const px=q.x+q.vx*.22,pz=q.z+q.vz*.22;let tx=lerp(px,gx,k),tz=lerp(pz,0,k*.9);const bx=b.x-tx,bz=b.z-tz,bl=hyp(bx,bz)||1;
+      const o=m.owner;let ln=.65;if(o&&o.team!==t&&!o.gk){const oq=hyp(q.x-o.x,q.z-o.z),of=o.fwd();
+        // il lit la passe : quand le porteur regarde son joueur, il glisse sur la ligne pour la couper
+        if(oq>2.6&&oq<10&&danger<.9&&((q.x-o.x)*of[0]+(q.z-o.z)*of[1])/oq>.88)ln=.65+.75*D.read*(.4+p.a.def*.006);
+        const u=gl,bd=hyp(gx-b.x,b.z);
+        // côté opposé à la balle, loin du but : il se resserre devant sa cage
+        if(bd<9.5&&u>8){tx=lerp(tx,gx-Math.sign(gx)*3.2,.30*Math.min(1,D.press));tz=lerp(tz,b.z*.25,.30*Math.min(1,D.press))}
+        // surnombre : le dernier défenseur reste au milieu, entre le tireur et l'appel
+        if(this.under===p){const mx=(o.x+q.x)*.5,mz=(o.z+q.z)*.5;tx=lerp(mx,gx,.34);tz=mz*.66;ln=0}}
+      const sh=Math.min(ln,bl*.12*(ln/.65));tx+=bx/bl*sh;tz+=bz/bl*sh;
       const d=hyp(tx-p.x,tz-p.z);go(p,tx,tz,{sprint:d>1.9,face:d<3.5?f:null});return}
     const z=ZONE[(p.zoneI||0)%4],ub=clamp(b.x*-t.dir,-6,17),sh=clamp((ub-9)*.35,-6,0);go(p,-(z[0]+sh)*t.dir,z[1]+b.z*.28,{sprint:hyp(p.x-gx,p.z)>9,face:hyp(p.x-gx,p.z)<9?f:null})}
 }
 // ------------------------------------------------------------------ gardien
 export function goalie(m,p,dt){const t=p.team,b=m.ball,gx=-GOAL.X*t.dir,out=t.dir,D=t.diff,a=p.a,q=a.ref*.01;p.want.sprint=false;p.want.brake=false;if(p.human)return;
   const s=m.shot;
-  if(p.save){p.save.t+=dt;p.want.x=p.want.z=0;p.vx*=.86;p.vz*=.86;p.h=wrap(p.h+wrap(p.save.h-p.h)*Math.min(1,10*dt));if(p.save.t>.85)p.save=null;return}
+  if(p.save){p.save.t+=dt;p.want.x=p.want.z=0;p.vx*=.86;p.vz*=.86;p.h=wrap(p.h+wrap(p.save.h-p.h)*Math.min(1,10*dt));if(p.save.t>(p.save.kind.startsWith('gk_split')?1.05:.85))p.save=null;return}
   const d=hyp(b.x-gx,b.z),own=m.owner,one=m.exec&&m.exec.team!==t;
   // balle libre toute proche : dégage
   if(!own&&!s&&d<2.6&&b.y<.4&&b.speed()<7&&(b.x-gx)*out>-.2){let e=9;for(const o of t.opp.on)e=Math.min(e,hyp(o.x-b.x,o.z-b.z));const me=hyp(b.x-p.x,b.z-p.z);if(me<.95&&p.cool<=0){m.gkClear(p);return}if(me<e-.1){go(p,b.x,b.z,{face:Math.atan2(b.x-p.x,b.z-p.z)});return}}
@@ -115,5 +128,5 @@ export function goalie(m,p,dt){const t=p.team,b=m.ball,gx=-GOAL.X*t.dir,out=t.di
 /** le gardien lit le tir puis plonge */
 export function readShot(m,s,dt){const b=m.ball,p=s.gk;if(!p||p.save||p.human&&!p.assist)return;s.delay-=dt;if(s.delay>0)return;const dirv=Math.sign(b.vx)||1;if(b.vx*(-p.team.dir)<=2){return}
   const T=(p.x-b.x)/b.vx;if(T<-.02||T>1.3)return;let z=b.z+b.vz*T,y=Math.max(.036,b.y+b.vy*T-4.9*T*T);const e=s.readErr;z+=e*Math.min(1,T*3);const gz=(b.z+b.vz*((-GOAL.X*p.team.dir-b.x)/b.vx));if(Math.abs(gz)>GOAL.HW+.45){return}
-  const right=[-Math.cos(p.h),Math.sin(p.h)],dz=z-p.z,side=dz*right[1]>0?-1:1;const hi=y>.62;const kind=Math.abs(dz)<.24&&!hi?'gk_drop':hi?(side>0?'gk_high_l':'gk_high_r'):(side>0?'gk_low_l':'gk_low_r');
+  const right=[-Math.cos(p.h),Math.sin(p.h)],dz=z-p.z,side=dz*right[1]>0?-1:1;const hi=y>.62;const kind=Math.abs(dz)<.24&&!hi?'gk_drop':hi?(side>0?'gk_high_l':'gk_high_r'):(Math.abs(dz)>.60&&p.a.ref>62?'gk_split_':'gk_low_')+(side>0?'l':'r');
   p.save={t:0,z,y,dz,kind,h:p.h,side,T};m.emit('gkdive',{p,kind})}
