@@ -13,7 +13,7 @@ export function initAnim(){const R=A.chars;NB=R.names.length;R.names.forEach((n,
   GR={};const S=A.animMeta;for(const s of['l','r']){const g=S.grip[s],h=b2g(S.skeleton['hand_'+s][0]);GR[s]={off:b2g(g.point).sub(h),axis:b2g(g.axis).normalize(),fwd:b2g(g.fwd).normalize(),h,sh:b2g(S.skeleton['upperarm_'+s][0]),el:b2g(S.skeleton['lowerarm_'+s][0])};const r=GR[s];r.L1=r.el.distanceTo(r.sh);r.L2=r.h.distanceTo(r.el);r.r0=V().crossVectors(V().subVectors(r.el,r.sh),V().subVectors(r.h,r.el)).normalize();r.fu=frame(V().subVectors(r.el,r.sh),r.r0,Q());r.fl=frame(V().subVectors(r.h,r.el),r.r0,Q());r.fh=frame(r.axis,r.fwd,Q())}}
 const m4=M(),x1=V(),y1=V(),z1=V();
 function frame(d,n,out){x1.copy(d).normalize();y1.copy(n).addScaledVector(x1,-n.dot(x1)).normalize();z1.crossVectors(x1,y1);m4.makeBasis(x1,y1,z1);return out.setFromRotationMatrix(m4)}
-export const HANDS2=new Set(['idle','ready','skate','sprint','carry','glide','back','turn_l','turn_r','brake','pass','shot_wrist','shot_slap','shot_lob','shot_back','shot_one','miss_knees','receive','duel','block','carry_idle','dek_l','dek_r','dek_back']);
+export const HANDS2=new Set(['idle','ready','skate','sprint','carry','glide','back','turn_l','turn_r','brake','pass','shot_wrist','shot_slap','shot_lob','shot_back','shot_one','miss_knees','receive','duel','block','carry_idle','carry_run','dek_l','dek_r','dek_back']);
 const t1=V(),t2=V(),t3=V(),t4=V(),t5=V(),t6=V(),q1=Q(),q2=Q(),q3=Q(),q4=Q(),hp=V(),wr=V();
 export class Pose{constructor(){this.q=new Float32Array(NB*4);this.pv=new Float32Array(3);this.st=new Float32Array(3);this.w=0}
   clear(){this.q.fill(0);this.pv.fill(0);this.st.fill(0);this.w=0}
@@ -29,8 +29,8 @@ export class Animator{
   stop(){if(this.act)this.act.out=true}
   /** targets : {clip:poids} ; rate : vitesse de phase ; o.blade : cible locale de la lame ; o.look : direction locale du regard */
   update(dt,targets,rate,o={}){const W=this.W;for(const k in targets)if(!(k in W))W[k]=0;let s=0;const k=1-Math.exp(-dt*(o.snap||8));for(const n in W){W[n]+=((targets[n]||0)-W[n])*k;if(W[n]<.004&&!targets[n])delete W[n];else s+=W[n]}
-    this.ph+=dt*rate;const P=this.base;P.clear();for(const n in W)P.add(CLIPS[n],n==='idle'||n==='gk_idle'||n==='glide'||n==='ready'?this.ph*.35+.1:this.ph,W[n]/s);P.norm();let two=o.two!==false?1:0,ow=0;
-    const a=this.act;if(a){a.t+=dt;if(!a.held)a.ph+=dt*a.speed;const end=a.until?a.t>=a.until:!a.loops&&a.ph>=1-a.fade*a.speed*1.6;if(end)a.out=true;a.w+=((a.out?0:1)-a.w)*(1-Math.exp(-dt/(a.out?a.fade*1.3:a.fade)));this.over.clear();this.over.add(a.c,a.ph,1);this.over.norm();P.mix(this.over,a.w,a.lower);ow=a.w;if(!HANDS2.has(a.name))two*=1-a.w;if(a.out&&a.w<.02)this.act=null}
+    this.ph+=dt*rate;const P=this.base;P.clear();for(const n in W)P.add(CLIPS[n],n==='idle'||n==='gk_idle'||n==='glide'||n==='ready'?this.ph*.35+.1:this.ph,W[n]/s);P.norm();let two=o.two!==false?1:0,ow=0,one=(W.carry_run||0)/s;/* une main */
+    const a=this.act;if(a){a.t+=dt;if(!a.held)a.ph+=dt*a.speed;const end=a.until?a.t>=a.until:!a.loops&&a.ph>=1-a.fade*a.speed*1.6;if(end)a.out=true;one*=1-a.w;a.w+=((a.out?0:1)-a.w)*(1-Math.exp(-dt/(a.out?a.fade*1.3:a.fade)));this.over.clear();this.over.add(a.c,a.ph,1);this.over.norm();P.mix(this.over,a.w,a.lower);ow=a.w;if(!HANDS2.has(a.name))two*=1-a.w;if(a.out&&a.w<.02)this.act=null}
     // pose locale -> repère personnage
     const gq=this.gq,gp=this.gp;for(let i=0;i<NB;i++){const o4=i*4;q1.set(P.q[o4],P.q[o4+1],P.q[o4+2],P.q[o4+3]);this.b[i].quaternion.copy(q1);if(i===B.pelvis)this.b[i].position.fromArray(P.pv);else if(i===B.stick)this.b[i].position.fromArray(P.st)}
     this.fk();
@@ -39,11 +39,11 @@ export class Animator{
     // lame au contact de la balle
     const bl=o.blade,fw=bl&&two>.5&&(ow<.25||a&&(a.name==='receive'||a.name.startsWith('dek_')))?(o.bladeW??1):0;this.follow+=(fw-this.follow)*(1-Math.exp(-dt*(fw>this.follow?13:16)));
     const si=B.stick;if(this.follow>.01&&(bl||this.lastBl)){if(bl){this.lastBl=this.lastBl||V();this.lastBl.copy(bl)}const T=this.lastBl;t1.set(0,1,0).applyQuaternion(gq[si]);t2.set(0,0,1).applyQuaternion(gq[si]);t3.copy(gp[si]);const LB=.905;t4.copy(t3);const yy=T.y+.035;t5.set(T.x,yy,T.z);t6.subVectors(t5,t4);const d=t6.length();t6.divideScalar(d||1);t4.copy(t5).addScaledVector(t6,-LB);const lift=t4.y-t3.y;t4.lerp(t3,.0);/* pointe vers l'avant */t2.set(o.toe||0,0,1).normalize();const f=this.follow;q2.copy(gq[si]);basisYZ(t6,t2,q3);gq[si].copy(q2.slerp(q3,f));gp[si].lerpVectors(t3,t4,f);this.b[si].position.copy(gp[si]).sub(gp[0]);this.toLocal(si)}
-    if(two>.02)for(const s of['l','r'])this.hand(s,two);
+    if(two>.02){if(one<.98)this.hand('l',two*(1-one));this.hand('r',two,.33-.21*one)}
     this.b[0].updateMatrixWorld(true)}
   fk(){const gq=this.gq,gp=this.gp;for(let i=0;i<NB;i++){const p=PAR[i],b=this.b[i];if(p<0){gq[i].copy(b.quaternion);gp[i].copy(b.position)}else{gq[i].copy(gq[p]).multiply(b.quaternion);gp[i].copy(b.position).applyQuaternion(gq[p]).add(gp[p])}}}
   toLocal(i){const p=PAR[i];q4.copy(this.gq[p]).invert().multiply(this.gq[i]);this.b[i].quaternion.copy(q4)}
-  hand(s,w){const G=GR[s],sx=s==='l'?1:-1,gq=this.gq,gp=this.gp,si=B.stick,iu=B['upperarm_'+s],il=B['lowerarm_'+s],ih=B['hand_'+s],cl=B['clavicle_'+s];const d=t1.set(0,1,0).applyQuaternion(gq[si]).clone();const grip=t2.copy(gp[si]).addScaledVector(d,s==='l'?.07:.33).clone();const sh=gp[iu];
+  hand(s,w,g=.33){const G=GR[s],sx=s==='l'?1:-1,gq=this.gq,gp=this.gp,si=B.stick,iu=B['upperarm_'+s],il=B['lowerarm_'+s],ih=B['hand_'+s],cl=B['clavicle_'+s];const d=t1.set(0,1,0).applyQuaternion(gq[si]).clone();const grip=t2.copy(gp[si]).addScaledVector(d,s==='l'?.07:g).clone();const sh=gp[iu];
     q1.copy(gq[B.spine_03]).multiply(q2.copy(REST.gq[B.spine_03]).invert());const pole=t3.set(.75*sx,-.75,-.35).applyQuaternion(q1).clone();wr.copy(grip);let el;
     for(let k=0;k<3;k++){el=ik(sh,G.L1,G.L2,wr,pole);t4.subVectors(grip,el).normalize();frame(d,t4,q2);q3.copy(q2).multiply(q4.copy(G.fh).invert());t5.copy(G.off).applyQuaternion(q3);wr.copy(grip).sub(t5)}
     el=ik(sh,G.L1,G.L2,wr,pole);const w2=ik.w;t4.subVectors(el,sh);t5.subVectors(w2,el);t6.crossVectors(t4,t5);const n=t6.clone();
