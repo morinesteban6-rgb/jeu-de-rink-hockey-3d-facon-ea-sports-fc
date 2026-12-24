@@ -25,6 +25,8 @@ export class Director{
   free(kind,taker,d){const f={f:(t,P,T,m)=>{const e=Math.min(1,t/1.2);P.set(taker.x-d*(4.3-.5*e),1.75-.15*e,taker.z+1.35);T.set(GOAL.X*d,.62,0)},fov:34,k:5};this.cut(f)}
   intro(i,done){const S=[{dur:4.2,f:(t,P,T)=>{P.set(-15+t*2.4,this.gym?6.4:11,14-t*.6);T.set(-2+t*.8,.5,-2)},fov:50},{dur:3.6,f:(t,P,T)=>{P.set(6-t*.9,1.2,-1.2+t*.3);T.set(-4,1.1,-4+t*.2)},fov:42},{dur:3.4,f:(t,P,T)=>{P.set(17.6-t*.3,1.5,4.4-t*.5);T.set(4,1,0)},fov:46}];const go=k=>{if(k>=S.length){this.shot=null;this.hard=true;done&&done();return}this.cut({...S[k],next:()=>go(k+1)})};go(0)}
   /** autour du buteur : on prend l'angle le plus de face qui garde 3 m de recul jusqu'au bout de sa course, balustrades comprises */
+  /** le gardien battu sort la balle de son but */
+  beaten(v){const p=v.p,s=-p.team.dir;this.cut({f:(t,P,T)=>{P.set(s*(GOAL.X-4.6+t*.12),1.25,p.z*.5-s*2.7);T.set(s*(GOAL.X-.3),.42,p.z*.7-s*.15)},fov:34,k:6})}
   celebrate(v){const R=v.c.root,cb=v.p&&v.p.celeb,h=cb&&(cb.x||cb.z)?Math.atan2(cb.x,cb.z):R.rotation.y,D=3.1,bx=q=>clamp(q,-19.2,19.2),bz=q=>clamp(q,-9.3,9.3),p0=R.position,run=cb&&(cb.x||cb.z)?4.5:0,ex=clamp(p0.x+Math.sin(h)*run,-17,17),ez=clamp(p0.z+Math.cos(h)*run,-8.2,8.2);let best=.45,bs=-1;
     for(const o of[.45,-.45,.85,-.85,1.3,-1.3,1.75,-1.75,2.2,-2.2]){let r=9;for(const[x,z]of[[p0.x,p0.z],[ex,ez]])for(const d of[0,.3]){const a=h+o+d;r=Math.min(r,hyp(bx(x+Math.sin(a)*D)-x,bz(z+Math.cos(a)*D)-z))}const sc=Math.min(r,2.9)*1.6+Math.cos(o)*.8;if(sc>bs){bs=sc;best=o}}
     let a=h+best,t0=0;const reach=(p,q)=>hyp(bx(p.x+Math.sin(q)*D)-p.x,bz(p.z+Math.cos(q)*D)-p.z);this.cut({sujet:v,f:(t,P,T)=>{const p=R.position,dt=t-t0;t0=t;if(t<4)a+=dt*.08;

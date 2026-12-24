@@ -244,7 +244,10 @@ def _(t): b=abs(sin(pi*t)); return G(p=(-.22,-.04,.36+.05*b),prot=(0,8,0),lean=1
 as0=dict(kz=2,p=(-.26,0,.08),prot=(0,2,0),lean=22,head=(0,30),fl=(.44,.34,.05,14,-52),fr=(.44,-.34,.05,14,-52),knee=.2,knl=0,knr=0,top=(-.02,-.56,.14),blade=(.86,-.66,.02),hl=(-.02,.54,.13,.7,.2,.4),el=(-.5,.8,.2),er=(-.5,-.8,.2))
 A0=lambda **k:G(**{**as0,**k})
 CL['gk_sad']=(keys((0,A0(lean=10,head=(0,8))),(.16,A0(lean=12,head=(0,-10))),(.36,A0(lean=30,head=(0,44))),(.70,A0(lean=32,head=(6,46))),(1,A0(lean=28,head=(-6,40)))),4.6,False,None)
-CL['gk_sad2']=(keys((0,A0()),(.14,A0(twist=34,lean=12,prot=(16,0,0),head=(62,14))),(.34,A0(twist=34,lean=12,prot=(16,0,0),head=(64,18))),(.52,A0(lean=26,head=(0,40))),(1,A0(lean=30,head=(4,44)))),4.6,False,None)
+# il va chercher la balle dans son but et la sort en la faisant rouler avec le gant (le trajet du gant suit match.js : FETCH)
+kf=dict(p=(-.14,.02,.36),prot=(0,34,0),lean=34,head=(8,18),fl=(-.40,.20,.09,14,76),fr=(-.36,-.22,.09,14,76),knl=.1,knr=.3,top=(.16,-.46,.17),blade=(.42,-.95,.02),el=(-.2,.9,.3))
+def fk(f,l,u=.10,**k): return G(**{**kf,'hl':(f,l,u,.1,-.3,-1),**k})
+CL['gk_fetch']=(keys((0,A0(lean=16,head=(0,10))),(.30,fk(.50,.42,.40,lean=22)),(.50,fk(.74,.36)),(.55,fk(.74,.36)),(.68,fk(.56,.56,twist=8)),(.82,fk(.18,.66,twist=26,head=(40,20))),(.92,fk(-.10,.68,.22,twist=36,lean=24,head=(52,14))),(1,A0(lean=24,head=(0,34)))),2.2,False,None)
 g3=dict(p=(-.24,0,.08),fl=(.20,.27,0,8,0),fr=(.20,-.27,0,8,0),lean=34,hl=(.26,.42,.46,.6,.2,.6),el=(-.2,1,.1),top=(.20,-.42,.36),blade=(.80,-.62,.02))
 CL['gk_sad3']=(keys((0,A0()),(.22,A0(**g3,head=(0,20))),(.38,A0(**g3,head=(16,34))),(.52,A0(**g3,head=(-16,36))),(.66,A0(**g3,head=(10,40))),(1,A0(**g3,head=(0,44)))),4.6,False,None)
 # ------------------------------------------------ arbitre, entraîneur, banc
