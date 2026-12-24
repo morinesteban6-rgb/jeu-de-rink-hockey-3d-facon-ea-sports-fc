@@ -50,5 +50,5 @@ Offres : `OFFERS` dans `game/src/modes/dream.js`. Paiement : `@capgo/native-purc
 ### Réglage de l'économie
 Tout est dans `game/src/modes/` : prix et chances des paquets dans `cards.js` (`PACKS`), marché dans `market.js`, Week-end Champions, Draft, saison, défis et maillots dans `events.js`. Après un changement, lancer `node --test tests/dream.test.mjs` : il vérifie que les chances affichées sont les vraies et qu'aucun paquet ne rapporte plus que son prix.
 
-### Voix : point juridique à régler
-Les commentaires sont synthétisés avec des modèles issus de jeux de données CC BY-SA 4.0 (UPMC Pierre) et CC BY 4.0 (SIWIS). Ces licences autorisent l'usage commercial avec crédit (affiché dans Options), mais interdisent d'ajouter des protections techniques, ce que fait l'App Store. Leur portée sur une voix de synthèse est discutée. Solution sûre : enregistrer deux comédiens avec cession de droits. Le texte des 360 répliques est dans `tools/voice_lines.py` ; il suffit de remplacer les extraits de `voice.bin`.
+### Voix
+Les voix sont fabriquées avec Qwen3-TTS (licence Apache 2.0, usage commercial permis) à partir de descriptions : aucune personne réelle n'est imitée. Le texte est dans `tools/voice_lines.py`. Pour des comédiens, remplacer les extraits de `voice.bin`.

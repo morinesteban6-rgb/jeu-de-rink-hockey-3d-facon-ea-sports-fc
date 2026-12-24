@@ -1,3 +1,5 @@
-import {buildWorld,LEAGUES,NATIONS} from '../game/src/data/world.js';import * as W from '../game/src/data/world.js';
-const n=new Set();const t=buildWorld();for(const k in t)for(const p of t[k].squad)n.add(p.name);for(const L of Object.values(W.NAMES||{}))for(const x of L[0])n.add(x);
-console.log(JSON.stringify({names:[...n].sort(),teams:Object.values(t).map(t=>[t.id,t.nation?({'États-Unis':'les États-Unis'}[t.name]||(/^(Portugal|Chili|Mozambique|Brésil)$/.test(t.name)?'le ':/^(Andorre)$/.test(t.name)?'':/^[AEIOUÉ]/.test(t.name)?'l’':'la ')+t.name):t.name])}));
+import {buildWorld} from '../game/src/data/world.js';
+// joueurs (dans l'ordre : N1 Élite, N2, Europe, nations), équipes et numéros portés
+const t=Object.values(buildWorld()),J={fr1:[],fr2:[],eu:[],nat:[]},vu=new Set(),N=new Set(),o=['fr1','fr2','eu','nat'];
+for(const q of [...t].sort((a,b)=>o.indexOf(a.id.split('_')[0])-o.indexOf(b.id.split('_')[0])))for(const p of q.squad){N.add(p.num);const n=((p.first||'')+' '+p.name).trim();if(!vu.has(n)){vu.add(n);J[q.id.split('_')[0]].push(n)}}
+console.log(JSON.stringify({joueurs:J,equipes:t.map(q=>[q.id,q.name]),nums:[...N].sort((a,b)=>a-b)}));

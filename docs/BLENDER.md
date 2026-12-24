@@ -10,7 +10,7 @@ Blender 4.5 LTS, piloté en Python 3.11, sans interface (méthode utilisée et t
 
 Dans l'application Blender, `blender -b -P blender/characters.py` convient aussi si Pillow est installé dans son Python.
 Les fichiers sont écrits dans `game/assets/` (glTF binaire). Lancez ensuite `npm test` et vérifiez visuellement avec `tests/view.html`.
-Pour les voix : `python tools/voice.py MODELE_1.onnx MODELE_2.onnx`.
+Pour les voix : textes dans `tools/voice_lines.py`, fabrication avec `tools/voice.py` (mode d’emploi en tête du fichier).
 
 Les vêtements sont drapés par `blender/tenues.py` (simulation de tissu), appelé par `characters.py`. `blender/compact.py` allège les modèles à la fin de chaque export.
 Les maillots des 12 clubs de N1 Élite et la tenue d'arbitre sont dessinés par le code, dans `game/src/data/tenues.js` ; aucune photo n'est utilisée.
