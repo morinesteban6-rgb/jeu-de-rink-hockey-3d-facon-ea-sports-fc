@@ -49,7 +49,7 @@ const LOW=1;
 export class PlayerView{
   constructor(p,ch){this.p=p;this.c=ch;this.lastAct=null;this.lastSave=null;this.cel=false;this.roll=0;this.pitch=0;this.slide=0;this.vis=1;this.px=p.x;this.pz=p.z;this.fell=false}
   update(dt,m,cam){const p=this.p,a=this.c.anim,b=m.ball,sp=p.speed(),f=p.fwd(),fw=p.vx*f[0]+p.vz*f[1],r=p.right(),lat=p.vx*r[0]+p.vz*r[1];this.c.root.visible=!p.off;if(p.off)return;const T={};const own=m.owner===p;let rate=.9;
-    if(p.gk){const q=clamp(Math.abs(lat)/1.2,0,1),far=hyp(b.x-p.x,b.z-p.z)>19&&!m.shot;if(far){T.gk_stand=1;rate=.8}else{T.gk_idle=1-q;T.gk_move=q;rate=1.1+Math.abs(lat)*.5}
+    if(p.gk){const q=clamp(Math.abs(lat)/1.2,0,1),far=hyp(b.x-p.x,b.z-p.z)>19&&!m.shot;if(far&&q<.3){T.gk_rest=1;rate=.4}else{T.gk_idle=1-q;T.gk_move=q;rate=1.1+Math.abs(lat)*.5}
       if(p.save&&p.save!==this.lastSave){const s=p.save;a.play(s.kind,{from:.10,speed:1.15,fade:.055})}this.lastSave=p.save;const ds=p.save?clamp(p.save.dz,-.62,.62)*clamp(p.save.t*7,0,1)*clamp(((p.save.kind.startsWith('gk_split')?1.05:.85)-p.save.t)*3,0,1):0;this.slide+=(ds-this.slide)*(1-Math.exp(-dt*22))}
     else{this.slide=0;const s01=clamp(sp/7.6,0,1),push=hyp(p.want.x,p.want.z)>.25;if(fw<-.6&&sp>.8){T.back=1;rate=.55+sp*.13}
       else if(p.braking&&sp>1.8){T.brake=1;a.wasBrake=1}
