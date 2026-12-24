@@ -11,7 +11,7 @@ export function flagEl(k,w=26){let u=fc.get(k);if(!u){const c=document.createEle
   else if(k==='CHI'){R('#fff',0,0,78,26);R('#d52b1e',0,26,78,26);R('#0039a6',0,0,26,26);D('#fff',13,13,5)}else if(k==='COL'){R('#fcd116',0,0,78,26);R('#003893',0,26,78,13);R('#ce1126',0,39,78,13)}else if(k==='BRA'){R('#009c3b',0,0,78,52);P('#ffdf00',[39,5],[72,26],[39,47],[6,26]);D('#002776',39,26,10)}else if(k==='USA'){for(let i=0;i<13;i++)R(i%2?'#fff':'#b31942',0,i*4,78,4.2);R('#0a3161',0,0,34,28)}
   else if(!F){R('#1c3f94',0,0,78,52);for(let i=0;i<12;i++)D('#ffcc00',39+16*Math.cos(i*Math.PI/6),26+16*Math.sin(i*Math.PI/6),2)}
   u=c.toDataURL();fc.set(k,u)}return h('img.fl',{src:u,alt:'',width:w,height:Math.round(w*2/3)})}
-const country=t=>t.league==='nat'?t.id.slice(4):LEAGUES[lgOf(t)]?.country||'EUR';
+export const country=t=>t.league==='nat'?t.id.slice(4):LEAGUES[lgOf(t)]?.country||'EUR';
 /** étoiles sur cinq, au demi près */
 export const starsOf=v=>Math.max(.5,Math.min(5,Math.round((v-56)/6.4*2)/2));
 export function starsEl(v){const n=starsOf(v);return h('span.stars',{role:'img','aria-label':String(n).replace('.',',')+' étoiles sur 5',style:{'--n':n/5*100+'%'}},'★★★★★')}

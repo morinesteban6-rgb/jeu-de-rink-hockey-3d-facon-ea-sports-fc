@@ -40,7 +40,7 @@ export class App{
   endSession(){if(this.session){this.session.destroy();this.session=null}}
   closePause(){this.ui.querySelectorAll('.pm,.modal').forEach(e=>e.remove());this.nav.on=false}
   // ------------------------------------------------ boucle
-  loop(t){requestAnimationFrame(t=>this.loop(t));let dt=(t-this.last)/1000;if((this.opt.eco||(this.touchUI&&!this.session))&&dt<.0315)return;/* menus à 30 images par seconde sur téléphone : moins de chauffe */this.last=t;if(!(dt>0))return;const raw=dt;dt=Math.min(dt,.1);if(this.nav.on)this.nav.poll(this.input.pads(),dt);else if(this.session?.seq==='half')this.nav.poll(this.input.pads(),dt);if(this.session&&this.session.seq!=='load'){this.session.update(dt);this.adapt(raw)}else this.menu.update(dt);this.engine.render()}
+  loop(t){requestAnimationFrame(t=>this.loop(t));let dt=(t-this.last)/1000;if((this.opt.eco||(this.touchUI&&!this.session&&!this.menu.op))&&dt<.0315)return;/* menus à 30 images par seconde sur téléphone : moins de chauffe */this.last=t;if(!(dt>0))return;const raw=dt;dt=Math.min(dt,.1);if(this.nav.on)this.nav.poll(this.input.pads(),dt);else if(this.session?.seq==='half')this.nav.poll(this.input.pads(),dt);if(this.session&&this.session.seq!=='load'){this.session.update(dt);this.adapt(raw)}else this.menu.update(dt);this.engine.render()}
   /** allège l'image si elle ralentit (mode automatique), sans jamais la rendre floue */
   adapt(dt){if(this.opt.quality!=='auto'||this.session.paused)return;if(this.adK!==this.engine.base){this.adK=this.engine.base;this.ad=new Adapt(n=>this.engine.lighten(n))}this.ad.frame(dt,this.opt.eco?.04:.0205)}
 }
