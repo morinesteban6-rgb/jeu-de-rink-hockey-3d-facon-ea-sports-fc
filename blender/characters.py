@@ -73,13 +73,14 @@ def paint_skin(H,v,L,tone,hair,beard,S=1024,seed=0):
     ey=np.hypot(ax-L['ex'],z); tint(face*np.exp(-((ax-L['ex'])**2/.00022+(z+.012)**2/.00005))*(y<.03),dark,.28)  # cernes
     # sourcils
     t=np.clip((ax-.012)/.043,0,1); arc=.0195+.0065*np.sin(t*2.2)-.006*t**3; th=.0052*L.get('brow',1)*(1-.65*t)*sstep(-.02,.12,(ax-.012)/.043)*sstep(1.12,.9,(ax-.012)/.043)
-    strand=vnoise(np.stack([ax*3+z*1.3,z*.6-ax*.3,y*0],-1),700,3); bm=sstep(1.25,.45,np.abs(z-arc)/np.maximum(th,1e-5))*face*(y<.05); tint(bm*(.55+.6*strand).clip(0,1),np.array(hair)*.75,.93)
+    strand=vnoise(np.stack([ax*3+z*1.3,z*.6-ax*.3,y*0],-1),700,3); bm=sstep(1.25,.45,np.abs(z-arc)/np.maximum(th,1e-5))*face*(y<.05); poil=L.get('poil'); tint(bm*((.55+.6*strand) if poil is None else (.78+.4*strand)).clip(0,1),np.array(hair)*.75 if poil is None else poil,.93)
+    for gx,gz,gr,gk in L.get('grain',[]): tint(face*(y<.05)*sstep(gr*1.3,gr*.6,np.hypot(q[...,0]-gx,z-gz)),(.10,.045,.028),gk)
     # cils : ourlet de la paupière
     lid=face*(y<.02)*np.exp(-(((ax-L['ex'])/.0155)**2+((z-.0015)/.0062)**2)**3)*sstep(-.004,.003,z); tint(lid,(.05,.03,.03),.45)
     # barbe
     if beard==4:                                 # bouc court, sous la lèvre et au menton, moustache à peine visible
         s=vnoise(p,1500,5)*.5+vnoise(p,800,6)*.5; h=z-mz; bouc=face*(y<.045)*sstep(.027,.019,ax)*sstep(-.027,-.033,h+.005*(ax/.02)**2)*sstep(-.062,-.050,h); mouche=face*(y<.03)*sstep(.012,.004,ax)*np.exp(-((h+.0175)/.004)**2)*.55
-        mst=face*(y<.02)*sstep(.026,.018,ax)*np.exp(-((h-.0145)/.0045)**2)*.30; omb=face*sstep(-.034,-.062,z)*sstep(.07,.05,y)*.10; tint(np.maximum.reduce([bouc*.88,mouche,mst,omb])*(.5+.8*s).clip(0,1),np.array(hair)*.45,1)
+        mst=face*(y<.02)*sstep(.026,.018,ax)*np.exp(-((h-.0145)/.0045)**2)*.30; omb=face*sstep(-.034,-.062,z)*sstep(.07,.05,y)*.10; tint(np.maximum.reduce([bouc*.88,mouche,mst,omb])*L.get('duvet',1)*(.5+.8*s).clip(0,1),np.array(hair)*.45,1)
     elif beard>0:
         jaw=face*sstep(-.034,-.062,z+.5*np.maximum(0,ax-.045)*-1)*sstep(.075,.05,y)*sstep(.0,.012,np.hypot(ax*.62,(z-mz)*1.25)-.010)
         jaw=np.maximum(jaw,face*sstep(.03,.02,ax)*sstep(.0075,.003,np.abs(z-(mz+.0165)))*(y<.02)); side=face*sstep(.058,.066,ax)*sstep(.03,-.02,z)*sstep(.075,.055,y); jaw=np.maximum(jaw,side*.8)

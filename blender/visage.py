@@ -4,11 +4,11 @@ import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from characters import *
 from mathutils.bvhtree import BVHTree
 hx=lambda *c:tuple((x/255)**2.2 for x in c)
-TONE,HAIR,IRIS=hx(228,183,157),hx(84,64,47),hx(98,66,42)
-DET={'head/head-oval':.35,'head/head-scale-vert-incr':.35,'head/head-fat-decr':.35,'head/head-scale-horiz-decr':.25,'*cheek/cheek-volume-decr':.45,'*cheek/cheek-bones-incr':.35,
- 'chin/chin-prominent-incr':.25,'chin/chin-width-decr':.4,'chin/chin-bones-incr':.3,'nose/nose-scale-vert-incr':.25,'nose/nose-width1-incr':.2,'nose/nose-point-width-incr':.35,'nose/nose-hump-decr':.2,'nose/nose-volume-incr':.15,
- 'mouth/mouth-lowerlip-volume-incr':.8,'mouth/mouth-upperlip-volume-incr':.7,'mouth/mouth-lowerlip-height-incr':.25,'mouth/mouth-upperlip-height-incr':.2,'mouth/mouth-angles-down':.2,'*eyes/eye-eyefold-down':.8,'*eyes/eye-height2-decr':.25,'*eyes/eye-scale-incr':.1,'eyebrows/eyebrows-trans-down':.3}
-def meches(vp,L,H,n=1150,seed=11):
+TONE,HAIR,IRIS=hx(226,180,153),hx(101,75,51),hx(112,92,58)
+DET={'head/head-invertedtriangular':.35,'head/head-oval':.2,'head/head-fat-decr':.45,'head/head-scale-horiz-decr':.35,'*cheek/cheek-bones-incr':.3,'*cheek/cheek-volume-decr':.2,'*eyes/eye-trans-out':.25,'*eyes/eye-eyefold-down':.55,'*eyes/eye-height2-decr':.2,'*eyes/eye-scale-incr':.15,'eyebrows/eyebrows-trans-down':.45,
+ 'chin/chin-triangle':.3,'chin/chin-width-decr':.3,'chin/chin-height-decr':.25,'nose/nose-point-width-incr':.35,'nose/nose-volume-incr':.15,'nose/nose-width1-incr':.15,
+ 'mouth/mouth-lowerlip-volume-incr':.65,'mouth/mouth-upperlip-volume-incr':.4,'mouth/mouth-angles-up':.35,'mouth/mouth-scale-horiz-incr':.15}
+def meches(vp,L,H,n=1450,seed=11):
     """mèches bouclées : racine sur le crâne, montée, puis retombée ; frange sur le front, volume sur les côtés"""
     champ=lambda x:np.array([float(vnoise(np.asarray(x)[None],42,s)[0])-.5 for s in (21,22,23)])*2      # les boucles voisines partent ensemble
     r=np.random.default_rng(seed); F=[f for f,g in zip(H.F,H.G) if g=='body' and vp[f[0]][2]>L['eye'][2]-.16]; tree=BVHTree.FromPolygons([tuple(map(float,v)) for v in vp],F)
@@ -21,22 +21,22 @@ def meches(vp,L,H,n=1150,seed=11):
         if u+v>1: u,v=1-u,1-v
         p=a[i]+(b[i]-a[i])*u+(c[i]-a[i])*v; q=p-e
         if k>n*.72 and not(q[1]<.055 and abs(q[0])<.06): continue                  # dernier quart : frange
-        if hairmask(p[None],L)[0]<.6 or (abs(q[0])>.066 and .05<q[1]<.125 and q[2]<.024): continue
+        if hairmask(p[None],L)[0]<.6 or q[2]<-.018 or (abs(q[0])>.066 and .05<q[1]<.125 and q[2]<.024): continue
         nn=np.array(tree.find_nearest(Vector(p))[1]); nn*=np.sign(nn@(p-e-[0,.09,.02])) or 1
         d=q-crown; t=d-nn*(d@nn); t/=np.linalg.norm(t)+1e-6; top=float(sstep(.03,.09,q[2])); front=float(sstep(.075,.02,q[1])); nape=float(sstep(-.0,-.06,q[2]))
-        ln=(.044+.024*top+.026*front)*(1-.62*nape)*r.uniform(.75,1.25); lift=(1.25*top*(1-.72*math.exp(-(np.linalg.norm(d)/.05)**2))+.26*(1-top))*(1-.85*nape)*(1-.25*front)*r.uniform(.7,1.4)
+        ln=(.044+.024*top+.026*front)*(1-.62*nape)*r.uniform(.75,1.25); lift=(1.25*top*(1-.72*math.exp(-(np.linalg.norm(d)/.05)**2))+.20*(1-top))*(1-.85*nape)*(1-.25*front)*r.uniform(.7,1.4)
         t=t+np.array([r.normal(0,.5),-.75*front+r.normal(0,.25),r.normal(0,.35)]); t/=np.linalg.norm(t); dr=nn*lift+t*.65; dr/=np.linalg.norm(dr)
-        N=7; st=ln/N; P=[p-nn*.002]; ph=r.uniform(0,6.28); bo=r.uniform(.8,1.25)*(1-.35*nape); am=r.uniform(.3,.8)*(1-.35*front); fr=r.uniform(.75,1.3)*r.choice([-1,1]); side=np.cross(nn,t)
-        lo=r.uniform(.017,.034) if front>.4 else r.uniform(-.022,.004) if nape<.5 else -.105                                  # la frange s'arrête au-dessus des sourcils
+        N=6; st=ln/N; P=[p-nn*.002]; ph=r.uniform(0,6.28); bo=r.uniform(.8,1.25)*(1-.35*nape); am=r.uniform(.3,.8)*(1-.35*front); fr=r.uniform(.75,1.3)*r.choice([-1,1]); side=np.cross(nn,t)
+        lo=r.uniform(.013,.034) if front>.4 else r.uniform(-.006,.014) if nape<.5 else -.105                                  # la frange s'arrête au-dessus des sourcils
         for j in range(N):
             g=(j+1)/N; dd=dr+np.array([0,0,-1])*(.16+.80*g*g+.55*front*g)+t*.45*g+champ(P[-1])*(1.5-.8*front)*(1-.7*nape)+(side*math.sin(ph+j*fr)+nn*math.cos(ph+j*fr)*.6)*am; dd/=np.linalg.norm(dd); dr=.55*dr+.45*dd; dr/=np.linalg.norm(dr); x=P[-1]+dr*st
-            h,hn,_,ds=tree.find_nearest(Vector(x)); h=np.array(h); hn=np.array(hn); m=.004+(.014+.010*top)*(1-nape)*(1-g*.6); s_=(x-h)@hn
+            h,hn,_,ds=tree.find_nearest(Vector(x)); h=np.array(h); hn=np.array(hn); m=.003+(.011*float(sstep(-.005,.045,x[2]-e[2]))+.012*top)*(1-nape)*(1-g*.6); s_=(x-h)@hn
             if s_<m: x=x+hn*(m-s_)
-            mx=(.030+.017*top)*bo                                                        # pas d'épi qui dépasse de la masse
+            mx=(.007+.017*float(sstep(-.01,.05,x[2]-e[2]))+.022*top)*bo                                                        # pas d'épi qui dépasse de la masse
             if s_>mx: x=x-hn*(s_-mx)*.55
             if x[2]-e[2]<lo and (x[1]-e[1]<.05 or front<=.4): x[2]=e[2]+lo+(x[2]-e[2]-lo)*.12
             P.append(x)
-        P=np.array(P); P[1:-1]=.25*P[:-2]+.5*P[1:-1]+.25*P[2:]; w0=r.uniform(.0034,.0066); br=r.uniform(.62,1.3); o=len(V); u0=r.uniform(0,9)
+        P=np.array(P); P[1:-1]=.25*P[:-2]+.5*P[1:-1]+.25*P[2:]; w0=r.uniform(.0022,.0044); br=r.uniform(.78,1.18); o=len(V); u0=r.uniform(0,9)
         for j,x in enumerate(P):
             g=j/N; tg=P[min(j+1,N)]-P[max(j-1,0)]; tg/=np.linalg.norm(tg)+1e-9; h=np.array(tree.find_nearest(Vector(x))[0]); out=x-h; out-=tg*(out@tg); out/=np.linalg.norm(out)+1e-9; sd=np.cross(tg,out); w=w0*(1-g**3.5*.85)*(.75+.5*min(1,g*3))+.0004
             for s,al in ((-1,.42),(0,0),(1,.42)): V.append(x+sd*s*w+out*(.0028*(1-abs(s))*(1-g))); C.append((al+.38*g**3,br*(.34+.72*g)*(.72+.56*float(vnoise(P[-1][None],60,31)[0])),1)); U.append((u0+s*w*7,j*st*5))
@@ -50,7 +50,7 @@ def run():
     vv=H.build(race=dict(caucasian=1),muscle=.72,weight=.46,age=0,details=DET); hd=wd('head')+wd('neck_01'); d=J0['neck_01'][0]-skeleton(H,vv)['neck_01'][0]
     k=np.clip(hd,0,1)[:,None]; vf=vm*(1-k)+(vv+d)*k; g=np.zeros(len(vf),bool)
     for n in('helper-l-eye','helper-r-eye'): g[list(H.group[n])]=True
-    vf[g]=(vv+d)[g]; E=[H.joint(vv+d,f'joint-{s}-eye') for s in 'lr']; L=dict(ex=abs(E[0][0]),exc=E[0]+[0,0,LIFT],mouth=H.joint(vv+d,'joint-mouth')+[0,0,LIFT],iris=IRIS,brow=1.3,levres=1)
+    vf[g]=(vv+d)[g]; E=[H.joint(vv+d,f'joint-{s}-eye') for s in 'lr']; L=dict(ex=abs(E[0][0]),exc=E[0]+[0,0,LIFT],mouth=H.joint(vv+d,'joint-mouth')+[0,0,LIFT],iris=IRIS,brow=1.08,levres=1,poil=np.array(hx(58,42,30)),duvet=.16,grain=[(-.041,-.046,.0014,.8),(.043,-.047,.0009,.5)])
     fw=vf[list(H.group['body'])]; fz=fw[(np.abs(fw[:,2]-E[0][2])<.03)&(np.abs(fw[:,0])<.09)&(fw[:,2]>1.5)]; L['eye']=np.array([0,fz[:,1].min()+.02,E[0][2]+LIFT]); vp=vf+[0,0,LIFT]
     p=os.path.join(BLEND,'skin_v8.png'); Image.fromarray(paint_skin(H,curl_fingers(H,vf,J0,dict(l=.35,r=.35))+[0,0,LIFT],L,TONE,HAIR,4,seed=8)).save(p)
     m=mat('skin_v8',(1,1,1),.52); nt=m.node_tree; t=nt.nodes.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(p); nt.links.new(t.outputs['Color'],nt.nodes['Principled BSDF'].inputs['Base Color'])
