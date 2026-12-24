@@ -11,7 +11,7 @@ def Rroll(a): return rotm([0,1,0],a)              # + = penche vers la gauche
 def frame(d,n):
     d=d/np.linalg.norm(d); n=n-d*(n@d); n=n/np.linalg.norm(n); return np.stack([d,n,np.cross(d,n)],1)
 def ss(t): t=np.clip(t,0,1); return t*t*(3-2*t)
-P0=dict(p=(0,0,1.0),prot=(0,0,0),lean=10,twist=0,side=0,head=(0,0),fl=(.02,.16,0,8,0),fr=(.02,-.16,0,8,0),knee=.25,top=(.28,.12,.98),blade=(.80,-.30,.02),byaw=0,hands='both',lo=.40,stick=True)
+P0=dict(p=(0,0,1.0),prot=(0,0,0),lean=10,twist=0,side=0,head=(0,0),fl=(.02,.16,0,8,0),fr=(.02,-.16,0,8,0),knee=.25,top=(.28,.12,.98),blade=(.80,-.30,.02),byaw=0,hands='both',lo=.40,stick=True,knl=0,knr=0,rol=0,ror=0)   # knl/knr : genou ouvert en plus ; rol/ror : pied couché
 def pose(**k): d=dict(P0); d.update(k); return d
 def mix(a,b,t):
     o={}
@@ -43,9 +43,9 @@ def solve1(q):
     from_q=lambda M:Matrix(M.tolist()).to_quaternion(); Rn=np.array(from_q(R['spine_03']).slerp(from_q(Rh),.5).to_matrix()); R['neck_01']=Rn
     X['head']=X['neck_01']+Rn@(rest('head')-rest('neck_01')); R['head']=Rh
     for s,sx,k in (('l',1,'fl'),('r',-1,'fr')):
-        f,l,u,ya,pi_=q[k]; ya=rad(ya)*sx; Rf=Rz(ya)@Rpitch(rad(pi_)); restyaw=0
+        f,l,u,ya,pi_=q[k]; ya=rad(ya)*sx; Rf=Rz(ya)@Rroll(rad(q.get('ro'+s,0)))@Rpitch(rad(pi_))
         hip=X['pelvis']+Rp@(rest(f'thigh_{s}')-rest('pelvis')); A=rest(f'foot_{s}'); ank=B(f,l,u)+Rf@np.array([0,0,A[2]])*1.0; 
-        Kr=rest(f'calf_{s}'); L1=np.linalg.norm(Kr-rest(f'thigh_{s}')); L2=np.linalg.norm(A-Kr); kd=Rz(ya*.8)@B(1,q['knee']*sx,.15); kn,an=ik(hip,L1,L2,ank,kd)
+        Kr=rest(f'calf_{s}'); L1=np.linalg.norm(Kr-rest(f'thigh_{s}')); L2=np.linalg.norm(A-Kr); kd=Rz(ya*.8)@B(1,(q['knee']+q.get('kn'+s,0))*sx,.15); kn,an=ik(hip,L1,L2,ank,kd)
         nr=np.array([1.,0,0]); hx=np.cross(kd,an-hip); hx=hx/np.linalg.norm(hx)*1.0
         if hx[0]*1<0 and abs(hx[0])>.2: hx=-hx
         hx=np.cross(an-hip,kd); hx/=np.linalg.norm(hx); r0=np.cross(A-rest(f'thigh_{s}'),B(1,.0,.0)); r0/=np.linalg.norm(r0)
@@ -163,29 +163,40 @@ def _(t): b=abs(sin(pi*t)); return pose(**st,head=(0,-4),hands='none',hl=(.36,.0
 @clip('sad',2.6,True)
 def _(t): b=wv(t); return pose(p=(-.20,0,.86+.006*b),prot=(0,34,0),lean=30+1.5*b,head=(4*b,40),fl=(.02,.20,0,14,0),fr=(.0,-.20,0,14,0),hands='r',top=(.20,-.22,.62),blade=(.62,-.62,.02),lo=.12,hl=(.16,.24,.62),el=(-.1,1,.1))
 # ------------------------------------------------ gardien (accroupi derrière les jambières)
-GK=dict(p=(-.30,0,.56),prot=(0,30,0),lean=22,head=(0,4),fl=(.05,.17,0,4,0),fr=(.05,-.17,0,4,0),knee=.12,hands='r',top=(.30,-.26,.42),blade=(.52,.22,.02),lo=.10,hl=(.30,.46,.66,0,.2,1),el=(-.5,.8,-.3),er=(-.6,-.7,-.2),byaw=70)
+# d'après vidéo : assis très bas, jambière gauche debout, jambière droite couchée (assis sur le talon), mitaine tendue, crosse à plat
+GK=dict(p=(-.24,-.06,.31),prot=(0,14,0),lean=24,head=(0,4),fl=(.12,.40,0,18,0),fr=(-.12,.02,.06,40,62),knee=.12,knl=.05,knr=2.2,hands='r',top=(.30,-.46,.17),blade=(.42,.30,.02),lo=.10,hl=(.20,.72,.86,.1,-.3,-1),el=(-.6,.3,-.7),er=(-.6,-.7,-.2),byaw=70)
 G=lambda **k:pose(**{**GK,**k})
+L0=dict(fl=(.05,.17,0,4,0),fr=(.05,-.17,0,4,0),knl=0,knr=0)          # deux patins au sol
+G0=lambda **k:G(**{**L0,**k})
 @clip('gk_idle',1.3,True)
-def _(t): b=wv(t); return G(p=(-.30,.015*b,.56+.010*b),hl=(.30,.46,.66+.02*b,0,.2,1))
+def _(t): b=wv(t); return G(p=(-.24,-.06+.015*b,.31+.010*b),hl=(.20,.72,.86+.035*b,.1,-.3,-1))
 @clip('gk_move',.62,True)
 def _(t):
-    s=sin(2*pi*t); return G(p=(-.30,0,.58+.015*abs(s)),fl=(.05,.20+.07*s,.02*max(0,cos(2*pi*t)),4,0),fr=(.05,-.20-.07*s*-1*-1,.02*max(0,-cos(2*pi*t)),4,0))
+    s=sin(2*pi*t); c=cos(2*pi*t); return G(p=(-.24,-.03+.03*s,.40+.015*abs(s)),fl=(.10,.38+.09*s,.03*max(0,c),20,0),fr=(-.12,-.18-.07*s,.05+.03*max(0,-c),26,45),knr=1.2,hl=(.24,.66,.84+.02*s,.1,-.3,-1))
 @clip('gk_stand',2.4,True)
 def _(t): b=wv(t); return pose(p=(-.06,.01*b,.95),prot=(0,10,0),lean=12+b,head=(6*wv(t,1,.3),4),fl=(.03,.20,0,8,0),fr=(.0,-.20,0,8,0),hands='r',top=(.30,-.34,.78),blade=(.75,-.40,.02),lo=.10,hl=(.22,.40,.92),el=(-.5,.8,-.3))
-def low(sg):
-    a,b=('fl','fr') if sg>0 else ('fr','fl')
-    e={a:(.10,sg*.78,.02,20,0),b:(-.26,-sg*.10,.10,16,72)}; h=dict(p=(-.16,sg*.20,.42),prot=(0,18,-sg*10),lean=30,side=sg*16,head=(sg*16,8),knee=.6)
-    h.update(dict(hl=(.42,.74,.40,0,.3,1),top=(.40,.0,.36),blade=(.55,.50,.02)) if sg>0 else dict(top=(.36,-.62,.36),blade=(.52,-1.0,.03),hl=(.36,.30,.62,0,.2,1)))
-    return keys((0,G()),(.24,G(**e,**h)),(.62,G(**e,**h)),(1,G()))
+def stack(sg,far):
+    """deux jambières couchées et empilées du côté du tir, buste redressé sur l'autre bras"""
+    u,d=('l','r') if sg>0 else ('r','l'); x=.10 if far else 0
+    e={'f'+u:(.14,sg*(.82+x),.29 if far else .27,6,0),'f'+d:(.10,sg*(.80+x),.09,6,0),'ro'+u:-sg*78,'ro'+d:-sg*86,'knl':0,'knr':0}
+    h=dict(p=(-.12,-sg*.02,.24),prot=(0,6,-sg*46),lean=22,side=sg*(20 if far else 28),head=(sg*24,4),knee=0)
+    h.update(dict(hl=(.30,.58,.80,.1,-.3,-1),top=(.26,-.52,.13),blade=(.42,.24,.02)) if sg>0 else dict(top=(.40,-.44,.56),blade=(.56,-1.10,.34),hl=(.26,.46,.16,.5,0,.8),el=(-.5,.7,.3)))
+    return G(**{**e,**h})
+def mid(sg,k=.30):
+    """entrée et sortie de l'arrêt : assis, jambière du dessus qui se dresse"""
+    if sg>0: return G(p=(-.20,-.04,k),prot=(0,10,-14),fl=(.14,.48,.02,14,0),fr=(-.02,.02,.06,20,40),knr=.9,rol=-14)
+    return G(p=(-.20,.04,k),prot=(0,10,14),fr=(.14,-.48,.02,14,0),fl=(-.02,-.02,.06,20,40),knl=.9,knr=0,ror=14)
+def low(sg): q=stack(sg,0); return keys((0,G()),(.09,mid(sg,.32)),(.24,q),(.60,q),(.82,mid(sg)),(1,G()))
 CL['gk_low_l']=(low(1),.95,False,.24); CL['gk_low_r']=(low(-1),.95,False,.24)
 def high(sg):
-    e=dict(p=(-.16,sg*.22,.74),prot=(0,10,-sg*10),lean=10,side=-sg*12,head=(sg*20,-6)); e['fl' if sg>0 else 'fr']=(.06,sg*.42,0,12,0); e['fr' if sg>0 else 'fl']=(.0,-sg*.12,.02,8,24)
-    e.update(dict(hl=(.40,.82,1.10,0,.1,1),el=(-.4,.5,-.8)) if sg>0 else dict(top=(.42,-.78,1.06),blade=(.60,-1.10,.55),er=(-.4,-.5,-.8)))
+    e=dict(p=(-.18,sg*.10,.48),prot=(0,8,-sg*8),lean=12,side=-sg*6,head=(sg*20,-8))
+    if sg>0: e.update(fl=(.24,.44,.16,16,-10),knl=.1,hl=(.40,.74,1.08,.1,-.3,-1),el=(-.4,.5,-.8))
+    else: e.update(fr=(.22,-.44,.14,16,-10),fl=(-.14,.12,.05,24,50),knr=.1,knl=1.2,top=(.42,-.70,.92),blade=(.60,-1.05,.45),er=(-.4,-.5,-.8),hl=(.30,.50,.66,.1,-.3,-1))
     return keys((0,G()),(.26,G(**e)),(.55,G(**e)),(1,G()))
 CL['gk_high_l']=(high(1),.9,False,.26); CL['gk_high_r']=(high(-1),.9,False,.26)
-bf=dict(p=(-.10,0,.44),prot=(0,10,0),lean=16,head=(0,6),fl=(-.24,.46,.08,46,60),fr=(-.24,-.46,.08,46,60),knee=.25,hl=(.30,.44,.52,0,.2,1),top=(.34,-.22,.40),blade=(.50,.26,.02))
+bf=dict(p=(-.12,-.02,.40),prot=(0,12,0),lean=20,head=(0,6),fl=(.16,.17,0,8,0),knl=-.05,fr=(-.34,-.16,.08,12,72),knr=.0,hl=(.40,.20,.84,.1,.3,1),el=(-.2,1,.1),top=(.34,-.36,.16),blade=(.44,.36,.02))
 CL['gk_drop']=(keys((0,G()),(.22,G(**bf)),(.65,G(**bf)),(1,G())),.95,False,.22)
-CL['gk_clear']=(keys((0,G()),(.3,G(twist=-24,top=(.24,-.44,.54),blade=(.10,-.90,.10))),(.5,G(top=(.40,-.16,.46),blade=(.75,-.1,.02),byaw=0)),(.7,G(twist=22,top=(.40,.05,.55),blade=(.80,.62,.22))),(1,G())),.7,False,.5)
+CL['gk_clear']=(keys((0,G()),(.3,G0(p=(-.28,0,.56),twist=-24,top=(.24,-.44,.54),blade=(.10,-.90,.10))),(.5,G0(p=(-.28,0,.56),top=(.40,-.16,.46),blade=(.75,-.1,.02),byaw=0)),(.7,G0(p=(-.28,0,.56),twist=22,top=(.40,.05,.55),blade=(.80,.62,.22))),(1,G())),.7,False,.5)
 # ------------------------------------------------ célébrations et déceptions supplémentaires
 @clip('cele_ear',1.7,True)
 def _(t): b=wv(t); return pose(**{**st,'p':(.02,.02*b,.98),'lean':6},side=-8+2*b,head=(-26,2+4*b),hands='r',top=(.06,-.42,.96),blade=(.72,-.66,.40),lo=.12,hl=(.10,.24,1.63+.01*b,0,-.6,.6),el=(-.1,1,-.1))
@@ -200,15 +211,11 @@ CL['miss_sky']=(keys((0,Q()),(.18,pose(**ms)),(.60,pose(**{**ms,'p':(-.10,.02,.8
 mk_=dict(p=(-.26,0,.80),prot=(0,40,0),lean=30,head=(0,34),fl=(.04,.22,0,14,0),fr=(.02,-.22,0,14,0),top=(.34,.16,.52),blade=(.92,-.20,.02),lo=.36)
 CL['miss_knees']=(keys((0,Q()),(.20,pose(**mk_)),(.70,pose(**{**mk_,'head':(6,28)})),(1,Q())),2.4,False,None)
 # ------------------------------------------------ gardien : grand écart, mitaine, plongeon crosse, joie et dépit
-def split(sg):
-    a,b=('fl','fr') if sg>0 else ('fr','fl')
-    e={a:(.12,sg*.92,.03,34,0),b:(-.34,-sg*.30,.10,30,80)}; h=dict(p=(-.14,sg*.16,.33),prot=(0,20,-sg*4),lean=34,side=sg*22,head=(sg*20,6),knee=.8)
-    h.update(dict(hl=(.40,.88,.34,0,.3,1),top=(.42,-.12,.34),blade=(.56,.42,.02)) if sg>0 else dict(top=(.40,-.70,.32),blade=(.50,-1.14,.03),hl=(.46,.34,.62,0,.2,1)))
-    return keys((0,G()),(.18,G(**e,**h)),(.60,G(**e,**h)),(.82,G(p=(-.28,sg*.05,.48))),(1,G()))
+def split(sg): q=stack(sg,1); return keys((0,G()),(.07,mid(sg,.30)),(.18,q),(.60,q),(.82,mid(sg)),(1,G()))
 CL['gk_split_l']=(split(1),1.2,False,.18); CL['gk_split_r']=(split(-1),1.2,False,.18)
-CL['gk_glove']=(keys((0,G(p=(-.16,.18,.74),prot=(0,10,-8),lean=10,hl=(.44,.74,1.12,0,.1,1),el=(-.4,.5,-.8))),(.28,G(p=(-.16,.08,.80),prot=(0,8,0),lean=10,hl=(.36,.30,1.22,.3,-.2,.9),el=(-.4,.8,-.5))),(.60,G(p=(-.10,0,.90),prot=(0,8,0),lean=8,head=(0,-6),hl=(.34,.22,1.14,.3,-.3,.9),el=(-.4,.8,-.5))),(1,G())),1.3,False,.05)
+CL['gk_glove']=(keys((0,G0(p=(-.16,.18,.74),prot=(0,10,-8),lean=10,hl=(.44,.74,1.12,0,.1,1),el=(-.4,.5,-.8))),(.28,G0(p=(-.16,.08,.80),prot=(0,8,0),lean=10,hl=(.36,.30,1.22,.3,-.2,.9),el=(-.4,.8,-.5))),(.60,G0(p=(-.10,0,.90),prot=(0,8,0),lean=8,head=(0,-6),hl=(.34,.22,1.14,.3,-.3,.9),el=(-.4,.8,-.5))),(1,G())),1.3,False,.05)
 gp_=dict(p=(.16,0,.36),prot=(0,56,0),lean=26,head=(0,-16),fl=(-.40,.22,.10,14,80),fr=(-.42,-.24,.10,16,84),top=(.72,-.22,.22),blade=(1.34,-.06,.02),hl=(.70,.36,.16,.4,0,.8),byaw=20)
-CL['gk_poke']=(keys((0,G()),(.24,G(**gp_)),(.58,G(**gp_)),(1,G())),1.1,False,.22)
+CL['gk_poke']=(keys((0,G()),(.24,G0(**gp_)),(.58,G0(**gp_)),(1,G())),1.1,False,.22)
 @clip('gk_cele',1.1,True)
 def _(t): b=abs(sin(pi*t)); return pose(p=(-.08,0,.92-.05*b),prot=(0,12,0),lean=14-8*b,head=(0,-6),fl=(.08,.24,0,10,0),fr=(-.06,-.24,0,12,0),hands='r',top=(.24,-.48,.84),blade=(.66,-.62,.16),lo=.10,hl=(.42,.34,1.06+.34*b,-.3,-.3,.9),el=(-.6,.6,-.5))
 @clip('gk_sad',2.8,True)
