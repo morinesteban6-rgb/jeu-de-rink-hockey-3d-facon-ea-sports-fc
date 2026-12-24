@@ -1,4 +1,4 @@
-// Son : tout est synthétisé en temps réel (patins, balle, crosses, foule, sirène, musique), sauf les voix (paquet voice.bin).
+// Son : tout est synthétisé en temps réel (patins, foule, sirène, musique), sauf les voix (voice.bin) et les coups de crosse et de balle, enregistrés en vrai (crosse.bin).
 import {REEL} from '../data/france.js'; import {Foley} from './foley.js';
 const BASE=new URL('../../assets/',import.meta.url).href;const rnd=(a,b)=>a+Math.random()*(b-a);
 /** par salle : durée, chute et niveau de la résonance ; volume du public ; attente entre chants ; chants ; sirène */
