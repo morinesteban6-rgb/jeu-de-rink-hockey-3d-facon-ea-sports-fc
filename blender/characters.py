@@ -45,6 +45,7 @@ def hairmask(p,L,front=0,soft=.007):
     q=p-L['eye']; x,y,z=np.abs(q[...,0]),q[...,1],q[...,2]
     depth=y/.18                                    # 0 devant → 1 derrière
     line=np.interp(depth,[0,.12,.28,.42,.52,.62,.8,1.1],[.072+front,.070+front,.058,.022,.0,-.018,-.052,-.075])
+    line=line-L.get('ligne',0)*np.interp(depth,[0,.28,.42,.6],[1,1.1,1.0,0])
     line=line+np.where(x<.045,.004*np.cos(x*60),0)
     return sstep(-.003 if soft<.01 else -.004,soft,z-line)*sstep(-.0,.02,y+.012)
 def paint_skin(H,v,L,tone,hair,beard,S=1024,seed=0):
@@ -67,7 +68,7 @@ def paint_skin(H,v,L,tone,hair,beard,S=1024,seed=0):
     yy,xx=np.mgrid[0:S,0:S]; su=np.clip(((xx+.5)/S/1.45+.638)*2048,0,2047).astype(int); sv=np.clip((1-((yy+.5)/S/1.45+.142))*2048,0,2047).astype(int); fa=xx<S*.52
     lm=(lips[sv,su]>.5)&fa&ok&(ax<.012); mz=float(np.median(z[lm])); tint(face*np.exp(-((ax-.043)**2/.00035+(z+.040)**2/.0004)),red,.42)           # pommettes
     tint(face*np.exp(-(ax**2/.00016+(z+.040)**2/.00018)),red,.45)                                                # nez
-    earm=(ax>.066)&(y>.05)&(z<.03)&(z>-.06); tint(earm.astype(float),red,.35)
+    earm=(ax>.066)&(y>.05)&(z<L.get('oreille',.03))&(z>-.06); tint(earm.astype(float),red,.35)
     eyel=np.array(Image.open(MH+'/mpfb_eyelids.jpg').convert('L'),np.float32)/255; inm=np.array(Image.open(MH+'/mpfb_inside-mouth.jpg').convert('L'),np.float32)/255
     tint(lips[sv,su]*fa,np.array(tone)*([.80,.40,.40] if L.get('levres') else [.88,.52,.50]),.72); tint(eyel[sv,su]*fa,dark,.35); tint(inm[sv,su]*fa,(.12,.02,.02),.9)
     ey=np.hypot(ax-L['ex'],z); tint(face*np.exp(-((ax-L['ex'])**2/.00022+(z+.012)**2/.00005))*(y<.03),dark,.28)  # cernes
@@ -85,7 +86,7 @@ def paint_skin(H,v,L,tone,hair,beard,S=1024,seed=0):
         jaw=face*sstep(-.034,-.062,z+.5*np.maximum(0,ax-.045)*-1)*sstep(.075,.05,y)*sstep(.0,.012,np.hypot(ax*.62,(z-mz)*1.25)-.010)
         jaw=np.maximum(jaw,face*sstep(.03,.02,ax)*sstep(.0075,.003,np.abs(z-(mz+.0165)))*(y<.02)); side=face*sstep(.058,.066,ax)*sstep(.03,-.02,z)*sstep(.075,.055,y); jaw=np.maximum(jaw,side*.8)
         s=vnoise(p,1500,5)*.5+vnoise(p,800,6)*.5; k=[0,.30,.62,.93][beard]; tint(jaw*(.55+.7*s).clip(0,1),np.array(hair)*(.9 if beard<3 else .7),k)
-    hm=hairmask(p,L)*(z>-.09)*ok; s=vnoise(p,900,8); tint(hm*(.75+.4*s).clip(0,1)*(~earm),np.array(hair)*.8,.92)
+    hm=hairmask(p,L,.003 if L.get('ligne') else 0)*(z>-.09)*ok; s=vnoise(p,900,8); tint(hm*(.75+.4*s).clip(0,1)*(~earm),np.array(hair)*.8,.92)
     # yeux
     eok=~np.isnan(eyeP[...,0]); r=np.where(eok[...,None],eyeP,0); 
     for sx in (1,-1):
