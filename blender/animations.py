@@ -11,7 +11,7 @@ def Rroll(a): return rotm([0,1,0],a)              # + = penche vers la gauche
 def frame(d,n):
     d=d/np.linalg.norm(d); n=n-d*(n@d); n=n/np.linalg.norm(n); return np.stack([d,n,np.cross(d,n)],1)
 def ss(t): t=np.clip(t,0,1); return t*t*(3-2*t)
-P0=dict(p=(0,0,1.0),prot=(0,0,0),lean=10,twist=0,side=0,head=(0,0),fl=(.02,.16,0,8,0),fr=(.02,-.16,0,8,0),knee=.25,top=(.28,.12,.98),blade=(.80,-.30,.02),byaw=0,hands='both',lo=.40,stick=True,knl=0,knr=0,rol=0,ror=0)   # knl/knr : genou ouvert en plus ; rol/ror : pied couché
+P0=dict(p=(0,0,1.0),prot=(0,0,0),lean=10,twist=0,side=0,head=(0,0),fl=(.02,.16,0,8,0),fr=(.02,-.16,0,8,0),knee=.25,top=(.28,.12,.98),blade=(.80,-.30,.02),byaw=0,hands='both',lo=.40,stick=True,knl=0,knr=0,rol=0,ror=0,kz=0)   # knl/knr : genou ouvert en plus ; rol/ror : pied couché
 def pose(**k): d=dict(P0); d.update(k); return d
 def mix(a,b,t):
     o={}
@@ -45,7 +45,7 @@ def solve1(q):
     for s,sx,k in (('l',1,'fl'),('r',-1,'fr')):
         f,l,u,ya,pi_=q[k]; ya=rad(ya)*sx; Rf=Rz(ya)@Rroll(rad(q.get('ro'+s,0)))@Rpitch(rad(pi_))
         hip=X['pelvis']+Rp@(rest(f'thigh_{s}')-rest('pelvis')); A=rest(f'foot_{s}'); ank=B(f,l,u)+Rf@np.array([0,0,A[2]])*1.0; 
-        Kr=rest(f'calf_{s}'); L1=np.linalg.norm(Kr-rest(f'thigh_{s}')); L2=np.linalg.norm(A-Kr); kd=Rz(ya*.8)@B(1,(q['knee']+q.get('kn'+s,0))*sx,.15); kn,an=ik(hip,L1,L2,ank,kd)
+        Kr=rest(f'calf_{s}'); L1=np.linalg.norm(Kr-rest(f'thigh_{s}')); L2=np.linalg.norm(A-Kr); kd=Rz(ya*.8)@B(1,(q['knee']+q.get('kn'+s,0))*sx,.15+q.get('kz',0)); kn,an=ik(hip,L1,L2,ank,kd)
         nr=np.array([1.,0,0]); hx=np.cross(kd,an-hip); hx=hx/np.linalg.norm(hx)*1.0
         if hx[0]*1<0 and abs(hx[0])>.2: hx=-hx
         hx=np.cross(an-hip,kd); hx/=np.linalg.norm(hx); r0=np.cross(A-rest(f'thigh_{s}'),B(1,.0,.0)); r0/=np.linalg.norm(r0)
@@ -109,9 +109,11 @@ def _(t): return skating(t,.82,.87,28,1,.5)
 def _(t): return skating(t,1.12,.82,36,1.25,1.3)
 @clip('carry',1.05,True)
 def _(t):
-    q=skating(t,.75,.86,32,.9,0); s=wv(t,1); q['top']=(.34,.10+.03*s,.82); q['blade']=(.86,-.20+.0*s,.02); return q
+    q=skating(t,.9,.80,37,1.1,0); s=wv(t,1); q['top']=(.37,.10+.03*s,.80); q['blade']=(.86,-.20+.0*s,.02); return q
 @clip('glide',2.0,True)
 def _(t): b=wv(t); return pose(p=(-.12,.02*b,.88+.006*b),prot=(0,22,1.5*b),lean=26,head=(0,4),fl=(.12,.13,0,4,0),fr=(-.12,-.15,0,10,0),top=(.30,.10,.86),blade=(.85,-.28,.02))
+@clip('carry_idle',2.0,True)
+def _(t): b=wv(t); return pose(p=(-.16,.03*b,.80+.006*b),prot=(0,26,2*b),lean=34,head=(0,0),fl=(.10,.24,0,12,0),fr=(-.08,-.24,0,16,0),knee=.35,top=(.36,.10,.80),blade=(.90,-.24,.02),lo=.38)
 @clip('back',1.2,True)
 def _(t):
     def l(p,s): a=2*pi*p; return (.02+.17*cos(a),s*(.20+.13*max(0,sin(a))),0,-14*cos(a)+6,0)
@@ -134,15 +136,24 @@ CL['turn_l']=(cross(1),1.0,True,None); CL['turn_r']=(cross(-1),1.0,True,None)
 def _(t): b=wv(t)*.4; return pose(p=(-.26,.02,.80+.004*b),prot=(24,8,0),lean=24,twist=-22,head=(-14,4),fl=(.20,.20,0,-58,0),fr=(.02,-.16,0,72,0),knee=.0,top=(.18,.14,.80),blade=(.72,-.34,.02))
 S=SKATE; Q=lambda **k:pose(**{**{a:S[a] for a in S},**k})
 CL['pass']=(keys((0,Q()),(.32,Q(prot=(-14,22,0),twist=-20,top=(.24,.02,.90),blade=(.42,-.62,.10),fr=(-.08,-.20,0,14,0))),(.5,Q(prot=(4,24,0),twist=6,top=(.36,.12,.88),blade=(.88,-.22,.03),p=(-.06,0,.87))),(.72,Q(prot=(14,24,0),twist=20,top=(.34,.22,.90),blade=(.96,.22,.22),p=(-.03,.02,.88))),(1,Q())),.55,False,.5)
-CL['shot_wrist']=(keys((0,Q()),(.35,Q(p=(-.18,-.05,.82),prot=(-22,24,0),twist=-24,top=(.16,-.02,.90),blade=(.30,-.70,.05),fr=(-.18,-.24,0,22,6),lo=.46)),(.52,Q(p=(-.04,0,.83),prot=(2,26,0),twist=4,top=(.38,.12,.86),blade=(.92,-.26,.03),lo=.46)),(.72,Q(p=(.02,.05,.88),prot=(18,20,0),twist=28,top=(.36,.26,.96),blade=(1.02,.26,.62),fr=(-.28,-.20,.03,20,24),lo=.46)),(1,Q())),.65,False,.52)
+CL['shot_wrist']=(keys((0,Q()),(.35,Q(p=(-.18,-.05,.82),prot=(-22,24,0),twist=-24,top=(.16,-.02,.90),blade=(.30,-.70,.05),fr=(-.18,-.24,0,22,6),lo=.46)),(.52,Q(p=(-.04,0,.83),prot=(2,26,0),twist=4,top=(.38,.12,.86),blade=(.92,-.26,.03),lo=.46)),(.72,Q(p=(.02,.05,.88),prot=(18,20,0),twist=28,top=(.36,.26,.96),blade=(.92,.40,1.05),fr=(-.30,-.22,.05,20,30),lo=.46)),(1,Q())),.65,False,.52)
 CL['shot_slap']=(keys((0,Q()),(.40,Q(p=(-.16,-.06,.88),prot=(-34,14,0),lean=18,twist=-38,top=(.02,-.10,1.10),blade=(-.62,-.62,1.10),fr=(-.18,-.24,0,30,4),fl=(.14,.16,0,0,0),lo=.42,head=(4,4))),(.52,Q(p=(-.02,0,.83),prot=(0,26,0),twist=4,top=(.34,.10,.88),blade=(.86,-.26,.02),fl=(.20,.14,0,4,0),lo=.42)),(.72,Q(p=(.05,.08,.88),prot=(30,20,0),twist=42,top=(.24,.36,1.12),blade=(.70,.86,1.10),fr=(-.32,-.20,.05,24,30),fl=(.20,.14,0,4,0),lo=.42)),(1,Q())),.85,False,.52)
 CL['shot_lob']=(keys((0,Q()),(.38,Q(p=(-.18,-.02,.76),prot=(-6,28,0),twist=-12,top=(.26,.04,.80),blade=(.62,-.42,.02),lo=.34)),(.55,Q(p=(-.08,0,.82),top=(.34,.08,.80),blade=(.90,-.24,.05),lo=.34)),(.75,Q(p=(-.02,0,.92),prot=(4,14,0),lean=14,top=(.34,.12,1.0),blade=(1.02,-.10,.80),lo=.34)),(1,Q())),.65,False,.55)
-CL['shot_back']=(keys((0,Q()),(.36,Q(p=(-.16,.06,.82),prot=(26,24,0),twist=26,top=(.18,.26,.90),blade=(.34,.74,.05),fl=(-.16,.24,0,20,6),lo=.46)),(.52,Q(p=(-.04,0,.83),prot=(0,26,0),twist=0,top=(.36,.10,.86),blade=(.92,.18,.03),lo=.46)),(.72,Q(p=(.02,-.05,.88),prot=(-22,20,0),twist=-28,top=(.36,-.08,.98),blade=(.96,-.52,.66),fl=(-.26,.20,.03,20,24),lo=.46)),(1,Q())),.65,False,.52)
+CL['shot_back']=(keys((0,Q()),(.36,Q(p=(-.16,.06,.82),prot=(26,24,0),twist=26,top=(.18,.26,.90),blade=(.34,.74,.05),fl=(-.16,.24,0,20,6),lo=.46)),(.52,Q(p=(-.04,0,.83),prot=(0,26,0),twist=0,top=(.36,.10,.86),blade=(.92,.18,.03),lo=.46)),(.72,Q(p=(.02,-.05,.88),prot=(-22,20,0),twist=-28,top=(.36,-.08,.98),blade=(.84,-.66,1.15),fl=(-.32,.22,.05,20,30),lo=.46)),(1,Q())),.65,False,.52)
 CL['shot_one']=(keys((0,Q()),(.34,Q(p=(-.14,-.04,.80),prot=(-20,22,0),lean=30,twist=-26,top=(.18,-.04,.84),blade=(.02,-.78,.40),fl=(.24,.18,0,4,0),lo=.38)),(.48,Q(p=(.0,0,.70),prot=(0,30,0),lean=34,twist=4,top=(.40,.10,.70),blade=(.98,-.22,.02),fl=(.30,.16,0,4,0),fr=(-.40,-.18,.06,14,64),lo=.38)),(.70,Q(p=(.06,.06,.72),prot=(22,26,0),lean=30,twist=32,top=(.40,.26,.84),blade=(.98,.52,.70),fl=(.30,.16,0,4,0),fr=(-.40,-.18,.08,14,64),lo=.38)),(1,Q())),.62,False,.48)
 def bump(sg):
     h=dict(p=(-.14,sg*.14,.80),prot=(sg*14,18,-sg*16),lean=20,side=-sg*18,twist=sg*14,head=(-sg*14,-4),hands='r',top=(.20,-.30,.86),blade=(.80,-.62,.10),lo=.20,hl=(.10,.70,1.06),el=(-.4,.8,-.4))
     h['fl' if sg>0 else 'fr']=(.10,sg*.42,0,14,0); return keys((0,Q()),(.22,Q(**h)),(.5,Q(**{**h,'p':(-.18,sg*.06,.78),'side':-sg*8,'prot':(sg*6,24,-sg*6)})),(1,Q()))
 CL['bump_l']=(bump(1),.8,False,None); CL['bump_r']=(bump(-1),.8,False,None)
+def dek(sg):
+    """crochet : appui d'un côté, puis tout le corps bascule avec la balle de l'autre"""
+    a,b=('fl','fr') if sg>0 else ('fr','fl')
+    e1=dict(p=(-.14,-sg*.12,.80),prot=(-sg*10,26,sg*8),lean=36,side=-sg*10,twist=-sg*14,top=(.36,.08-sg*.05,.80),blade=(.88,-sg*.42,.02),lo=.38); e1[b]=(.04,-sg*.36,0,16,0); e1[a]=(-.06,sg*.12,0,8,0)
+    e2=dict(p=(-.12,sg*.12,.70),prot=(sg*14,28,-sg*12),lean=40,side=sg*12,twist=sg*20,top=(.36,.08+sg*.08,.76),blade=(.84,sg*.46,.02),lo=.38); e2[a]=(.10,sg*.40,0,18,0); e2[b]=(-.30,-sg*.22,.01,24,18)
+    return keys((0,Q()),(.18,Q(**e1)),(.50,Q(**e2)),(.68,Q(**e2)),(1,Q()))
+CL['dek_l']=(dek(1),.62,False,.4); CL['dek_r']=(dek(-1),.62,False,.4)
+dkb=dict(p=(-.26,0,.76),prot=(0,16,0),lean=34,head=(0,8),fl=(.18,.22,0,8,0),fr=(-.10,-.24,0,16,0),top=(.20,.10,.86),blade=(.52,-.16,.02),lo=.38)
+CL['dek_back']=(keys((0,Q()),(.35,Q(**dkb)),(.60,Q(**dkb)),(1,Q())),.62,False,.35)
 CL['receive']=(keys((0,Q()),(.35,Q(p=(-.16,0,.83),top=(.34,.06,.80),blade=(1.0,-.34,.02))),(.6,Q(top=(.26,.10,.86),blade=(.68,-.34,.02))),(1,Q())),.5,False,.35)
 CL['poke']=(keys((0,Q()),(.30,Q(p=(-.16,0,.82),top=(.22,.06,.82),blade=(.62,-.36,.03))),(.5,Q(p=(.05,.0,.76),prot=(-10,34,0),lean=38,twist=-26,top=(.62,.02,.60),blade=(1.55,-.12,.02),hands='l',hr=(-.10,-.52,.95),fl=(.34,.14,0,4,0),fr=(-.36,-.18,0,20,18))),(.68,Q(p=(.05,.0,.76),prot=(-10,34,0),lean=38,twist=-20,top=(.60,.06,.60),blade=(1.48,.26,.02),hands='l',hr=(-.10,-.52,.95),fl=(.34,.14,0,4,0),fr=(-.36,-.18,0,20,18))),(1,Q())),.6,False,.5)
 CL['duel']=(keys((0,Q()),(.4,Q(p=(-.02,.12,.82),prot=(-24,22,14),side=14,twist=-8,fr=(-.10,-.32,0,30,8),top=(.20,.0,.82),blade=(.70,-.38,.02))),(1,Q())),.55,False,.4)
@@ -154,6 +165,8 @@ st=dict(p=(-.02,0,1.0),prot=(0,2,0),lean=2,fl=(.04,.17,0,12,0),fr=(-.03,-.17,0,1
 def _(t): b=wv(t); return pose(**{**st,'p':(-.02,.03*b,.97+.012*b)},side=4*b,head=(8*b,-14),hands='r',top=(.06,-.42,1.62),blade=(.10,-.70,2.55),lo=.10,hr=(0,0,0),hl=(.10,.52+.03*b,1.92),el=(-.2,1,-.2),er=(-.2,-1,-.2))|dict(lo=.12)
 @clip('cele_fist',.9,True)
 def _(t): b=abs(sin(pi*t)); return pose(p=(-.06,0,.92-.05*b),prot=(0,10,0),lean=14-8*b,head=(0,-4),fl=(.10,.18,0,10,0),fr=(-.12,-.18,0,12,0),hands='r',top=(.10,-.44,.96),blade=(.72,-.72,.70),lo=.12,hl=(.34,.26,1.12+.34*b,-.3,-.3,.9),el=(-.6,.6,-.5))
+@clip('cele_raise',1.5,True)
+def _(t): b=abs(sin(pi*t)); return pose(p=(-.02,.02*wv(t),.96+.01*b),prot=(-6,4,-3),lean=4,side=-4,head=(10,-8),fl=(.08,.16,0,8,0),fr=(-.10,-.18,0,14,0),hands='r',top=(.10,-.46,.92),blade=(.55,-.86,.22),lo=.12,hl=(.16,.40,1.86+.10*b,-.2,-.6,.4),el=(-.2,1,-.3))
 @clip('cele_plane',1.8,True)
 def _(t): b=wv(t); return pose(p=(-.08,.03*b,.90),prot=(0,20,9*b),lean=16,head=(0,-6),fl=(.12,.14,0,4,0),fr=(-.12,-.16,0,8,0),hands='r',top=(.02,-.74,1.28-.16*b),blade=(-.45,-1.35,1.30-.35*b),lo=.12,hl=(.0,.82,1.30+.18*b),el=(-.5,.5,-.6))
 @clip('cele_slide',1.8,True)
@@ -173,6 +186,8 @@ def _(t): b=wv(t); return G(p=(-.24,-.06+.015*b,.31+.010*b),hl=(.20,.72,.86+.035
 @clip('gk_move',.62,True)
 def _(t):
     s=sin(2*pi*t); c=cos(2*pi*t); return G(p=(-.24,-.03+.03*s,.40+.015*abs(s)),fl=(.10,.38+.09*s,.03*max(0,c),20,0),fr=(-.12,-.18-.07*s,.05+.03*max(0,-c),26,45),knr=1.2,hl=(.24,.66,.84+.02*s,.1,-.3,-1))
+@clip('gk_up',1.3,True)
+def _(t): b=wv(t); return G(p=(-.22,-.05+.01*b,.32),prot=(0,8,0),lean=18,fl=(.16,.32,0,14,0),hl=(.22,.50,1.10+.03*b,.1,-.3,-1),el=(-.5,.7,-.5))      # un contre un : mitaine haute à côté du casque
 @clip('gk_rest',2.6,True)
 def _(t): b=wv(t); return G(p=(-.24,-.06+.02*b,.33+.008*b),lean=18+b,head=(8*wv(t,1,.3),2),hl=(.26,.50,.62+.02*b,.1,-.3,-1))      # balle loin : toujours assis bas, mitaine relâchée
 @clip('gk_stand',2.4,True)
@@ -213,15 +228,25 @@ CL['miss_sky']=(keys((0,Q()),(.18,pose(**ms)),(.60,pose(**{**ms,'p':(-.10,.02,.8
 mk_=dict(p=(-.26,0,.80),prot=(0,40,0),lean=30,head=(0,34),fl=(.04,.22,0,14,0),fr=(.02,-.22,0,14,0),top=(.34,.16,.52),blade=(.92,-.20,.02),lo=.36)
 CL['miss_knees']=(keys((0,Q()),(.20,pose(**mk_)),(.70,pose(**{**mk_,'head':(6,28)})),(1,Q())),2.4,False,None)
 # ------------------------------------------------ gardien : grand écart, mitaine, plongeon crosse, joie et dépit
-def split(sg): q=stack(sg,1); return keys((0,G()),(.07,mid(sg,.30)),(.18,q),(.60,q),(.82,mid(sg)),(1,G()))
+def split(sg):
+    if sg>0:      # allongé sur le coude, jambière du dessus levée
+        q={**stack(1,1),'p':(-.12,-.06,.19),'side':4,'fl':(.14,.86,.46,6,0),'rol':-62,'top':(.24,-.70,.10),'blade':(.55,-.02,.02),'hl':(.26,.36,.86,.1,-.3,-1),'el':(-.5,.7,-.3)}; q2={**q,'fl':(.14,.90,.30,6,0),'rol':-78}
+    else:         # grand écart côté crosse : une jambe de chaque côté, buste penché, main gauche au sol
+        q=G(p=(-.12,-.02,.20),prot=(-8,14,8),lean=30,side=-6,head=(-22,0),fr=(.14,-.88,.09,8,0),ror=80,fl=(-.10,.60,.09,30,0),rol=-74,knl=.5,knr=0,top=(.40,-.34,.36),blade=(.58,-1.05,.03),hl=(.22,.66,.12,.6,.3,.5),el=(-.4,.8,.2)); q2=q
+    return keys((0,G()),(.07,mid(sg,.28)),(.18,q),(.60,q2),(.82,mid(sg,.24)),(1,G()))
 CL['gk_split_l']=(split(1),1.2,False,.18); CL['gk_split_r']=(split(-1),1.2,False,.18)
 CL['gk_glove']=(keys((0,G(p=(-.18,.10,.46),lean=12,fl=(.24,.44,.12,16,-6),hl=(.40,.74,1.06,.1,-.3,-1),el=(-.4,.5,-.8))),(.28,G(p=(-.20,.02,.38),lean=14,hl=(.38,.26,.86,.3,-.2,.9),el=(-.4,.8,-.5))),(.60,G(p=(-.22,0,.34),lean=16,head=(0,-2),hl=(.34,.20,.74,.3,-.3,.9),el=(-.4,.8,-.5))),(1,G())),1.3,False,.05)
 gp_=dict(p=(.16,0,.36),prot=(0,56,0),lean=26,head=(0,-16),fl=(-.40,.22,.10,14,80),fr=(-.42,-.24,.10,16,84),top=(.72,-.22,.22),blade=(1.34,-.06,.02),hl=(.70,.36,.16,.4,0,.8),byaw=20)
 CL['gk_poke']=(keys((0,G()),(.24,G0(**gp_)),(.58,G0(**gp_)),(1,G())),1.1,False,.22)
 @clip('gk_cele',1.1,True)
 def _(t): b=abs(sin(pi*t)); return G(p=(-.22,-.04,.36+.05*b),prot=(0,8,0),lean=14-8*b,head=(0,-6),hl=(.36,.38,.86+.36*b,-.3,-.3,.9),el=(-.6,.6,-.5))
-@clip('gk_sad',2.8,True)
-def _(t): b=wv(t); return pose(p=(-.20,0,.52+.005*b),prot=(0,16,0),lean=30+1.5*b,head=(5*b,40),fl=(-.46,.24,.10,16,82),fr=(-.46,-.24,.10,16,82),knee=.35,hands='r',top=(.34,-.34,.40),blade=(.74,-.40,.02),lo=.10,hl=(.24,.30,.50,0,.2,1),el=(-.1,1,.1))
+# but encaissé : il reste assis par terre, bras tombés (vidéos)
+as0=dict(kz=2,p=(-.26,0,.08),prot=(0,2,0),lean=22,head=(0,30),fl=(.44,.34,.05,14,-52),fr=(.44,-.34,.05,14,-52),knee=.2,knl=0,knr=0,top=(-.02,-.56,.14),blade=(.86,-.66,.02),hl=(-.02,.54,.13,.7,.2,.4),el=(-.5,.8,.2),er=(-.5,-.8,.2))
+A0=lambda **k:G(**{**as0,**k})
+CL['gk_sad']=(keys((0,A0(lean=10,head=(0,8))),(.16,A0(lean=12,head=(0,-10))),(.36,A0(lean=30,head=(0,44))),(.70,A0(lean=32,head=(6,46))),(1,A0(lean=28,head=(-6,40)))),4.6,False,None)
+CL['gk_sad2']=(keys((0,A0()),(.14,A0(twist=34,lean=12,prot=(16,0,0),head=(62,14))),(.34,A0(twist=34,lean=12,prot=(16,0,0),head=(64,18))),(.52,A0(lean=26,head=(0,40))),(1,A0(lean=30,head=(4,44)))),4.6,False,None)
+g3=dict(p=(-.24,0,.08),fl=(.20,.27,0,8,0),fr=(.20,-.27,0,8,0),lean=34,hl=(.26,.42,.46,.6,.2,.6),el=(-.2,1,.1),top=(.20,-.42,.36),blade=(.80,-.62,.02))
+CL['gk_sad3']=(keys((0,A0()),(.22,A0(**g3,head=(0,20))),(.38,A0(**g3,head=(16,34))),(.52,A0(**g3,head=(-16,36))),(.66,A0(**g3,head=(10,40))),(1,A0(**g3,head=(0,44)))),4.6,False,None)
 # ------------------------------------------------ arbitre, entraîneur, banc
 hd=dict(hands='none',stick=False,top=(0,-.4,.8),blade=(0,-.4,0)); sh=-LIFT
 SR=dict(p=(0,0,1.02+sh),prot=(0,0,0),lean=2,fl=(.02,.12,sh,10,0),fr=(.0,-.12,sh,10,0),hl=(.04,.27,.86+sh),hr=(.04,-.27,.86+sh),**hd)
