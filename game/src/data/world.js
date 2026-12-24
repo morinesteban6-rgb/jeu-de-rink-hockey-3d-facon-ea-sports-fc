@@ -1,5 +1,5 @@
 // Monde du jeu : championnats, clubs et sélections. Fictif, sauf la France et les clubs européens quand REEL est vrai (voir france.js, europe.js).
-import {REEL,N1,N2} from './france.js'; import {EU} from './europe.js'; import {EXT,NL} from './abroad.js'; import {STATS} from './stats.js'; import {RET} from './retraits.js';
+import {REEL,N1,N2} from './france.js'; import {EU} from './europe.js'; import {EXT,NL} from './abroad.js'; import {STATS} from './stats.js'; import {RET} from './retraits.js'; import {tenueDe} from './tenues.js';
 import {rng,clamp} from '../sim/const.js';
 // nom, sigle, ville, couleurs, motif, niveau, salle
 const C=(name,short,city,colors,pattern,ovr,arena='gym',floor)=>({name,short,city,colors,pattern,ovr,arena,floor});
@@ -60,7 +60,7 @@ export function buildWorld(seed=20260901,ext=false){const r=rng(seed);PID=1;cons
 const SPONS=['ROLLTECH','AXIALE','VOLTA','NORDIK','QUADRA','BORÉAL','ALBRET','OPALE'];
 export const shade=c=>c;
 /** tenues d'une équipe : domicile, extérieur, troisième */
-export function kitsOf(t){const[a,b]=t.colors,dark=lum(a)<.35;const gk=['#e8b400','#17a35b','#e0531f'];const K=[{n:'Domicile',colors:[a,b],pattern:t.pattern,shorts:lum(a)>.85||t.pattern==='flancs'?b:a,socks:lum(a)>.85||t.pattern==='flancs'?a:lum(b)>.85?b:a,gk:lum(a)>.6&&lum(a)<.85&&lum(b)<.2?'#16181d':pick(gk,a,b)},{n:'Extérieur',colors:lum(a)>.7?[lum(b)>.7?'#15181f':b,a]:['#f4f5f7',a],pattern:t.pattern==='rayures'?'chevron':'uni',shorts:lum(a)>.7?(lum(b)>.7?'#15181f':b):'#f4f5f7',socks:lum(a)>.7?b:a,gk:'#7a3fd0'},{n:'Alternative',colors:['#16191f',lum(a)<.12?b:a],pattern:'epaules',shorts:'#16191f',socks:'#16191f',gk:'#e0531f'}];return t.customKit?[t.customKit,...K.slice(1)]:K}
+export function kitsOf(t){const T=tenueDe(t);if(!T&&t.pattern==='club')t={...t,pattern:'uni'};const[a,b]=t.colors;const gk=['#e8b400','#17a35b','#e0531f'];const K=[{n:'Domicile',colors:[a,b],pattern:t.pattern,shorts:lum(a)>.85||t.pattern==='flancs'?b:a,socks:lum(a)>.85||t.pattern==='flancs'?a:lum(b)>.85?b:a,gk:lum(a)>.6&&lum(a)<.85&&lum(b)<.2?'#16181d':pick(gk,a,b)},{n:'Extérieur',colors:lum(a)>.7?[lum(b)>.7?'#15181f':b,a]:['#f4f5f7',a],pattern:t.pattern==='rayures'?'chevron':'uni',shorts:lum(a)>.7?(lum(b)>.7?'#15181f':b):'#f4f5f7',socks:lum(a)>.7?b:a,gk:'#7a3fd0'},{n:'Alternative',colors:['#16191f',lum(a)<.12?b:a],pattern:'epaules',shorts:'#16191f',socks:'#16191f',gk:'#e0531f'}];if(T)K[0]={n:'Domicile',...T,gk:T.gk||K[0].gk};return t.customKit?[t.customKit,...K.slice(1)]:K}
 export const lum=h=>{const n=parseInt(h.slice(1),16);return((n>>16)*.3+(n>>8&255)*.59+(n&255)*.11)/255};
 const dist=(a,b)=>{const p=parseInt(a.slice(1),16),q=parseInt(b.slice(1),16);return Math.hypot((p>>16)-(q>>16),((p>>8)&255)-((q>>8)&255),(p&255)-(q&255))};
 function pick(L,a,b){return L.slice().sort((x,y)=>Math.min(dist(y,a),dist(y,b))-Math.min(dist(x,a),dist(x,b)))[0]}

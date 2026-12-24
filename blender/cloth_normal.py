@@ -1,5 +1,5 @@
 """Plis de tissu : carte de normales calée sur l'atlas des tenues (RG de characters.py).
-Lancer : python blender/cloth_normal.py  ->  game/assets/cloth_n.webp"""
+Utilisé par characters.py (DETAIL : pentes par texel, ajoutées aux plis simulés)."""
 import numpy as np, os
 from PIL import Image
 S=1024; r=np.random.default_rng(11); HERE=os.path.dirname(os.path.abspath(__file__))
@@ -27,7 +27,7 @@ put(.5,.56,.25,.44,leg); put(.75,.56,.25,.44,leg)
 sock=lambda h,w,u,v:1.6*folds(h,w,.06,46,7)*(ss(.3,0,v)+ss(.62,.95,v))+.42*np.sin(u*w*2*np.pi/7)
 put(0,.78,.5,.22,sock)
 # maille du tissu, très fine
-yy,xx=np.mgrid[0:S,0:S]; H+=.035*np.sin(xx*np.pi/2)*np.sin(yy*np.pi/2)*(yy<.78*S)
+yy,xx=np.mgrid[0:S,0:S]; H[:int(.78*S)]*=.30; H[int(.56*S):,S//2:]*=.30; H[int(.78*S):,:S//2]*=.45; COTES=(slice(int(.82*S),int(.88*S)),slice(S//2,S)); H[COTES]=.45*np.sin(xx[COTES]*2*np.pi/7); H+=.05*np.sin(xx*np.pi/2)*np.sin(yy*np.pi/2)*(yy<.78*S)
+# les grands plis viennent maintenant de la simulation (tenues.py) ; ici : maille, côtes, petits froissements
 gx=(np.roll(H,-1,1)-np.roll(H,1,1))/2; gy=(np.roll(H,-1,0)-np.roll(H,1,0))/2; k=2.1; gx=np.clip(gx*k,-1.4,1.4); gy=np.clip(gy*k,-1.4,1.4)
-n=np.stack([-gx,gy,np.ones_like(H)],-1); n/=np.linalg.norm(n,axis=-1,keepdims=True)
-p=os.path.join(HERE,'..','game','assets','cloth_n.webp'); Image.fromarray(((n*.5+.5)*255).round().astype(np.uint8)).save(p,quality=92,method=6); print(os.path.getsize(p)//1024,'Ko')
+DETAIL=np.stack([-gx,-gy],-1)

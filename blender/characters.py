@@ -232,16 +232,7 @@ def apply_mod(ob,typ,**k):
     while ob.modifiers[0].name!=m.name: bpy.ops.object.modifier_move_up(modifier=m.name)
     bpy.ops.object.modifier_apply(modifier=m.name)
 
-def garment(name,H,W,v,J,arm,body,kind,sel,off,pinf,mats,tris,sleeveT=.8,frames=22,sim=True,bend=.25,it=2):
-    V,F,w,bd,vi=shell_from_body(H,W,v,sel,off,it); uv=garment_uv(V,F,w,J,kind,sleeveT); ob=make_mesh(name,V,F,uv=uv,W=w,arm=None,mats=mats)
-    ob.modifiers.clear(); ob.parent=None; apply_mod(ob,'SUBSURF',levels=1,render_levels=1)
-    if sim:
-        co=np.empty(len(ob.data.vertices)*3,np.float32); ob.data.vertices.foreach_get('co',co); co=co.reshape(-1,3)
-        new=cloth_sim(ob,body,[(i,p) for i,p in enumerate(pinf(co)) if p>.01],frames,bend=bend); print(name,'sim dépl. max',np.abs(new-co).max().round(3)); ob.data.vertices.foreach_set('co',new.ravel())
-    n=sum(len(p.vertices)-2 for p in ob.data.polygons)
-    if n>tris: apply_mod(ob,'DECIMATE',ratio=tris/n)
-    bind(ob,arm); print(name,len(ob.data.vertices),'v'); return ob
-
+# les vêtements sont fabriqués dans tenues.py
 def goalie_mask(G,hc,J,arm):
     """casque intégral de gardien (photo de référence) : coque noire en deux parties, visière transparente, grille fil au menton, sangle arrière"""
     HB=BONES.index('head'); n=176; R_=46; AZ=np.arange(n)*2*math.pi/n                        # azimut 0 = nuque, pi = visage (-Y)
@@ -372,21 +363,41 @@ def main():
     for m in (gear,metal,team):
         nt=m.node_tree; a=nt.nodes.new('ShaderNodeVertexColor'); a.layer_name='Color'; nt.links.new(a.outputs['Color'],nt.nodes['Principled BSDF'].inputs['Base Color'])
     objs=[]
-    def pin_shirt(c): return sstep(1.33+LIFT,1.42+LIFT,c[:,2])*(np.abs(c[:,0])<.21)
-    def soff(gk=0): return .013+.020*sstep(1.35+LIFT,1.0+LIFT,z)*(armw<.5)+.016*sstep(.25,.8,tt)*(armw>=.5)+gk
+    import tenues as TN, sys as _s; X=_s.modules[__name__]; CP={}
+    for k in ('champ','gk','staff'): V_,F_,(w_,)=compact(TN.poser(v0,np.where(W.sum(1,keepdims=True)>0,W,1/len(BONES)),k),fF,[W]); CP[k]=make_mesh('collision_'+k,V_,F_)
+    nk=J['neck_01'][0]; col_=[(nk+[0,0,.012],(0,-.36,.93),lambda c:c.z>1.30+LIFT and abs(c.x)<.17)]
+    def manche(t):
+        o=[]
+        for s in 'lr': a,b=J[f'upperarm_{s}'][0],J[f'lowerarm_{s}'][0]; d=(b-a); q=1 if s=='l' else -1; o.append((a+d*t,d/np.linalg.norm(d),lambda c,a=a,d=d,q=q:c.x*q>.12 and ((np.array(c)-a)@d)/(d@d)>.35 and np.linalg.norm(np.cross(np.array(c)-a,d))/np.linalg.norm(d)<.115))
+        return o
+    bas=lambda h:[((0,0,h+LIFT),(0,0,-1),lambda c:abs(c.x)<.34)]; haut=lambda h:[((0,0,h+LIFT),(0,0,1),lambda c:True)]
+    torso=(z>.86+LIFT)&(wd('head')<.75)&(armw<.5)
+    def pin_shirt(c): t=np.maximum(ss_(c,'l'),ss_(c,'r')); return np.maximum(sstep(1.37+LIFT,1.44+LIFT,c[:,2])*(np.abs(c[:,0])<.19),0*t)
+    def ss_(c,s): return arm_t(J,c,s)
+    def pin_long(c): t=np.where(c[:,0]>0,ss_(c,'l'),ss_(c,'r')); return np.maximum(pin_shirt(c),sstep(1.70,1.86,t)*(np.abs(c[:,0])>.2))
+    l_bas=lambda c:.004+.046*sstep(.92+LIFT,.76+LIFT,c[:,2]); l_haut=lambda c:.045+.045*sstep(1.10+LIFT,.95+LIFT,c[:,2])
+    def taille(c): return sstep(.90+LIFT,.94+LIFT,c[:,2])
+    def pin_shirt_(c): return sstep(1.33+LIFT,1.42+LIFT,c[:,2])*(np.abs(c[:,0])<.21)
+    def soff(gk=0): return .013+.020*sstep(1.35+LIFT,1.0+LIFT,z)*(armw<.5)+.014*sstep(1.12+LIFT,.98+LIFT,z)*(armw<.5)+.012*sstep(.25,.8,tt)*(armw>=.5)+gk
     print('--- joueur de champ')
-    objs.append(garment('kit_shirt',H,W,vs,J,arm,body,'shirt',isb&(torso|sleeve(.78)),soff(),pin_shirt,[kit],5200,.78,frames=20))
     hips=(z<1.05+LIFT)&(armw<.3)
-    objs.append(garment('kit_shorts',H,W,vs,J,arm,body,'shorts',isb&hips&(z>.56+LIFT),.016+.034*sstep(.95+LIFT,.6+LIFT,z),lambda c:sstep(.93+LIFT,1.0+LIFT,c[:,2]),[kit],3000,frames=16))
+    objs.append(TN.vetement(X,'kit_shorts',H,W,vs,J,arm,CP['champ'],'shorts',isb&hips&(z>.52+LIFT),.004+.058*sstep(.93+LIFT,.66+LIFT,z),bas(.585)+haut(.955),taille,[kit],3400,'champ','champ',it=8,laisse=l_bas,doux=(.93+LIFT,.80+LIFT,6,0),frames=22))
+    objs.append(TN.vetement(X,'kit_shirt',H,W,vs,J,arm,[CP['champ'],TN.PORTE['kit_shorts']],'shirt',isb&(torso|sleeve(1.0)),soff(),col_+manche(.74)+bas(.885),pin_shirt,[kit],6200,'champ','champ',.74,frames=26,ampleur=.045,col=.017,bas=.068,laisse=l_haut,doux=(1.12+LIFT,.98+LIFT,14,30)))
     # chaussettes + protège-tibias
     fr=np.zeros(len(v0))
     for s in 'lr':
         a,b=J[f'calf_{s}'][0],J[f'foot_{s}'][0]; t=np.clip((a[2]-z)/(a[2]-b[2]),0,1); c=a+(b-a)*t[:,None]; r=v0-c; m=(x>0)==(s=='l'); an=np.arctan2(r[:,0],-r[:,1]); fr[m]=(np.exp(-(an/.85)**2)*sstep(.10+LIFT,.17+LIFT,z)*sstep(.475+LIFT,.42+LIFT,z))[m]
-    objs.append(garment('kit_socks',H,W,v0,J,arm,body,'socks',isb&(z<.475+LIFT)&(z>.10+LIFT),.007+.017*fr,None,[kit],2600,sim=False,it=2))
+    objs.append(TN.vetement(X,'kit_socks',H,W,v0,J,arm,CP['champ'],'socks',isb&(z<.50+LIFT)&(z>.08+LIFT),.007+.017*fr,haut(.468)+bas(.11),None,[kit],2600,'champ','champ',frames=0))
     # équipement joueur : genouillères, gants, patins
     def gloves(buf,accent,gk=False):
         for s in 'lr':
-            hb=BI(f'hand_{s}'); sel=isb&(W[:,hb]>.35); V,F,w,bd,_=shell_from_body(H,W,v0,sel,np.full(len(v0),.0075 if not gk else .011),3); ww=np.zeros_like(w); ww[:,hb]=1; buf.add(V,F,(.045,.045,.05),ww)
+            hb=BI(f'hand_{s}'); sel=isb&(W[:,hb]>.35); h=J0[f'hand_{s}'][0]; m=J0[f'middle_01_{s}'][0]; i=J0[f'index_01_{s}'][0]; p=J0[f'pinky_01_{s}'][0]; f=(m-h)/np.linalg.norm(m-h); sd=i-p; sd-=f*(sd@f); sd/=np.linalg.norm(sd); n=np.cross(f,sd); n=n if n[0]*(1 if s=='l' else -1)>0 else -n
+            # doigts rembourrés : un boudin par phalange côté dos de la main, paume fine et souple
+            dos=sstep(-.25,.55,vnormals(vm,fF)@n); off=np.full(len(v0),.0045 if not gk else .009); ton=np.zeros(len(v0)); wm=np.zeros(len(v0))
+            for k_,b_ in enumerate(H.fullbones):
+                if not b_.endswith('_'+s) or b_[:5] not in('index','middl','ring_','pinky','thumb'): continue
+                a_,e_=J0[b_]; d_=e_-a_; t_=np.clip((vm-a_)@d_/(d_@d_),0,1); w_=H.W[:,k_]; g_=np.sqrt(np.sin(np.pi*np.clip(t_,.02,.98))); up=w_>wm; wm=np.maximum(wm,w_); off=np.where(up&(w_>.3),(.0045 if not gk else .009)+.0062*g_*dos,off); ton=np.where(up&(w_>.3),g_*dos,ton)
+            V,F,w,bd,vi=shell_from_body(H,W,v0,sel,off,1); ww=np.zeros_like(w); ww[:,hb]=1; k_=(ton[vi]*.55+.30*dos[vi])[:,None]; buf.add(V,F,np.array([.022,.022,.025])*(1-k_)+np.array([.095,.095,.105])*k_,ww)
             h=J[f'hand_{s}'][0]; m=J[f'middle_01_{s}'][0]; i=J[f'index_01_{s}'][0]; p=J[f'pinky_01_{s}'][0]; f=(m-h)/np.linalg.norm(m-h); sd=i-p; sd-=f*(sd@f); sd/=np.linalg.norm(sd); n=np.cross(f,sd); 
             if n[0]*(1 if s=='l' else -1)<0: n=-n      # dos de la main, vers l'extérieur
             R=np.stack([f,sd,n],1)
@@ -428,12 +439,12 @@ def main():
     # casque intégral de gardien : coque noire, visière transparente, grille au menton, tour de cou
     hc=(J['head'][0]+[0,0,.09]); objs+=goalie_mask(G,hc,J,arm)
     objs.append(G.mesh('gear_gk',arm,[gear,metal,team]))
-    objs.append(garment('gk_shirt',H,W,vs,J,arm,body,'shirt',isb&(torso|(armw>=.5)&(tt<1.0)),soff(.026),pin_shirt,[kit],5200,1.0,frames=18,bend=.6))
-    objs.append(garment('gk_shorts',H,W,vs,J,arm,body,'shorts',isb&hips&(z>.50+LIFT),.030+.030*sstep(.95+LIFT,.6+LIFT,z),lambda c:sstep(.93+LIFT,1.0+LIFT,c[:,2]),[kit],3000,frames=14))
+    objs.append(TN.vetement(X,'gk_shorts',H,W,vs,J,arm,CP['gk'],'shorts',isb&hips&(z>.46+LIFT),.006+.048*sstep(.93+LIFT,.66+LIFT,z),bas(.525)+haut(.955),taille,[kit],3200,'gk','gk',it=8,laisse=l_bas,doux=(.93+LIFT,.80+LIFT,6,0),frames=16))
+    objs.append(TN.vetement(X,'gk_shirt',H,W,vs,J,arm,[CP['gk'],TN.PORTE['gk_shorts']],'shirt',isb&(torso|(armw>=.5)&(tt<1.2)),soff(.022),col_+manche(.94)+bas(.885),pin_shirt,[kit],6200,'gk','gk',.94,frames=22,ampleur=.045,bas=.06,laisse=l_haut,doux=(1.12+LIFT,.98+LIFT,14,30),col=.017))
     print('--- arbitre / staff (chaussures, pas de patins : art. règlement)')
     vo=curl_fingers(H,vm,J0,dict(l=.35,r=.35))+[0,0,LIFT]; vso=smooth(vo,fF,8)
-    objs.append(garment('pants',H,W,vso,J,arm,body,'pants',isb&hips&(z>.075+LIFT),.012+.020*sstep(.95+LIFT,.5+LIFT,z),lambda c:sstep(.93+LIFT,1.0+LIFT,c[:,2]),[kit],4200,frames=18))
-    objs.append(garment('jacket',H,W,vso,J,arm,body,'shirt',isb&(torso|(armw>=.5)&(wd('hand_l','hand_r')<.5)),soff(.008),pin_shirt,[kit],6000,1.95,frames=18,bend=.8))
+    objs.append(TN.vetement(X,'pants',H,W,vso,J,arm,CP['staff'],'pants',isb&hips&(z>.05+LIFT),.004+.026*sstep(.93+LIFT,.66+LIFT,z),bas(.085)+haut(.955),taille,[kit],4600,'staff','staff',it=6,laisse=l_bas,frames=22))
+    objs.append(TN.vetement(X,'jacket',H,W,vso,J,arm,[CP['staff'],TN.PORTE['pants']],'shirt',isb&(torso|(armw>=.5)&(wd('hand_l','hand_r')<.7)),soff(.006),col_+manche(1.93)+bas(.885),pin_long,[kit],7000,'staff','staff',1.93,frames=22,bas=.03,laisse=l_haut,doux=(1.12+LIFT,.98+LIFT,14,30),col=.034,zone=(0,.82,.5,.06)))
     G=Buf()
     for s in 'lr':                               # chaussures
         ank=J[f'foot_{s}'][0]; toe=J[f'foot_{s}'][1]; d=toe-ank; d[2]=0; d/=np.linalg.norm(d); X=np.array([-d[1],d[0],0]); cx=ank.copy(); cx[2]=LIFT; an=np.arange(20)*2*math.pi/20; rings=[]
@@ -442,6 +453,7 @@ def main():
         V,F=loft(rings); C=np.tile([.06,.06,.07],(len(V),1)); C[V[:,2]<LIFT+.012]=(.9,.9,.9); G.add(V,F,C,f'foot_{s}')
     objs.append(G.mesh('gear_shoes',arm,[gear,metal,team]))
     # -------------------------------------------------------------- corps et visages
+    if os.environ.get('TENUES'): TN.apercu(objs); return
     print('--- visages')
     hx=lambda *c:tuple((x/255)**2.2 for x in c)
     T1,T2,T3,T4,T5=hx(232,190,165),hx(222,172,142),hx(200,146,112),hx(150,98,70),hx(98,62,46); H1,H2,H3,H4,H5=hx(28,22,20),hx(58,38,26),hx(96,66,40),hx(150,112,66),hx(130,128,126)
@@ -456,7 +468,7 @@ def main():
      ('v7',dict(caucasian=1),T1,H5,2,hx(110,130,140),'bald',{'head/head-fat-incr':.4,'nose/nose-volume-incr':.4,'head/head-age-incr':.7})]
     fs=set(os.path.relpath(os.path.join(d,f),MH+'/targets').replace('.target.gz','') for d,_,ff in os.walk(MH+'/targets') for f in ff)
     meta={}
-    for vi,(name,race,tone,hair,beard,iris,style,det) in enumerate(VAR):
+    for vi,(name,race,tone,hair,beard,iris,style,det) in enumerate(VAR[:1]):
         for k in det: assert (k.replace('*','').replace('/','/l-') if k[0]=='*' else k) in fs,k
         age=.35 if name=='v7' else 0
         vv=H.build(race=race,muscle=.72,weight=.52,age=age,details=det); hd=wd('head')+wd('neck_01'); d=J0['neck_01'][0]-skeleton(H,vv)['neck_01'][0]
@@ -464,10 +476,7 @@ def main():
         E=[H.joint(vv+d,f'joint-{s}-eye') for s in 'lr']; L=dict(ex=abs(E[0][0]),exc=E[0]+[0,0,LIFT],mouth=H.joint(vv+d,'joint-mouth')+[0,0,LIFT],iris=iris)
         fw=vf[list(H.group['body'])]; fz=fw[(np.abs(fw[:,2]-E[0][2])<.03)&(np.abs(fw[:,0])<.09)&(fw[:,2]>1.5)]; L['eye']=np.array([0,fz[:,1].min()+.02,E[0][2]+LIFT])
         vp=curl_fingers(H,vf,J0,dict(l=.35,r=.35))+[0,0,LIFT]
-        p=os.path.join(BLEND,f'skin_{name}.png')
-        if not(os.environ.get('FAST') and os.path.exists(p)): Image.fromarray(paint_skin(H,vp,L,tone,hair,beard,seed=vi)).save(p)
-        im=bpy.data.images.load(p)
-        m=mat('skin_'+name,(1,1,1),.52); nt=m.node_tree; t=nt.nodes.new('ShaderNodeTexImage'); t.image=im; nt.links.new(t.outputs['Color'],nt.nodes['Principled BSDF'].inputs['Base Color'])
+        m=mat('skin_'+name,(1,1,1),.52)
         # peau visible : tête+cou, avant-bras+mains (nu pour staff), genoux
         neck=(wd('head')+wd('neck_01'))>.12; fore=(armw>=.5)&(tt>.60); knee=(z<.66+LIFT)&(z>.44+LIFT)&(legw>.5)
         hands=wd('hand_l','hand_r')>.45
@@ -484,7 +493,7 @@ def main():
         if name in('v0',): 
             objs.append(part('limbs',isb&((fore&~hands)|knee),False)); objs.append(part('hands',isb&(hands|((armw>=.5)&(tt>1.7))),False))
         # cheveux : volume sculpté + coques
-        if style!='bald':
+        if False:
             hm=hairmask(vp,L,0,.024); hsel=isb&(hairmask(vp,L,-.012)>.02)&(wd('head')>.6); q=vp-L['eye']; top=sstep(.04,.10,q[:,2]); fr_=sstep(.07,.0,q[:,1])
             thick={'short':.008+.008*top,'quiff':.007+.020*top+.016*top*fr_,'fade':.004+.018*top,'crop':.005+.002*top,'curly':.014+.022*top,'wavy':.015+.017*top}[style]*np.clip(hm,0,1)
             ear=(np.abs(q[:,0])>.066)&(q[:,1]>.055)&(q[:,1]<.12)&(q[:,2]<.022); hsel&=~ear
@@ -502,13 +511,16 @@ def main():
         h=J[f'hand_{s}'][0]; m=J[f'middle_01_{s}'][0]; i=J[f'index_01_{s}'][0]; p=J[f'pinky_01_{s}'][0]; f=(m-h)/np.linalg.norm(m-h); sd=i-p; sd-=f*(sd@f); sd/=np.linalg.norm(sd); n=np.cross(f,sd)
         if n[0]*(1 if s=='l' else -1)>0: n=-n        # paume
         grip[s]=dict(point=list(h+f*.075+n*.030),axis=list(sd),fwd=list(f),palm=list(n))
-    json.dump(dict(lift=LIFT,grip=grip,variants=meta,atlas=RG),open(os.path.join(HERE,'character_meta.json'),'w'))
-    bpy.data.objects.remove(body)
+    json.dump(dict(lift=LIFT,grip=grip,variants=json.load(open(os.path.join(OUT,'heads.json'))),atlas=RG),open(os.path.join(HERE,'character_meta.json'),'w'))
+    bpy.data.objects.remove(body); [bpy.data.objects.remove(o) for o in CP.values()]
+    import cloth_normal; TN.ecrire(cloth_normal.DETAIL,OUT)
     O={o.name:o for o in objs}; pick=lambda *n:[O[x] for x in n]
     bake_ao([pick('kit_shirt','kit_shorts','kit_socks','gear_field','limbs','head_v0'),pick('gk_shirt','gk_shorts','gear_gk','gk_mask','head_v0'),pick('jacket','pants','hands','gear_shoes','head_v0')]+[pick('kit_shirt','head_'+m) for m in meta])
+    for o in objs: 
+        if o.name.startswith(('head_','limbs','hands')): bpy.data.objects.remove(o)
+    objs=[o for o in bpy.data.objects if o.type=='MESH' and o.name in bpy.context.view_layer.objects]
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(BLEND,'characters.blend'))
     export(os.path.join(OUT,'characters.glb'),[arm]+objs,export_image_format='JPEG',export_jpeg_quality=90,export_vertex_color='ACTIVE')
-    json.dump(meta,open(os.path.join(OUT,'heads.json'),'w'))
     # niveau de détail réduit : bancs, faible puissance
     for o in objs:
         t=sum(len(p.vertices)-2 for p in o.data.polygons); r={'head':.32,'hair':.45,'gear':.34,'hand':.18,'gk_m':.45,'gk_v':.5}.get(o.name[:4],.45)
@@ -516,5 +528,6 @@ def main():
     for m in bpy.data.materials:
         if m.name.startswith('skin_'): [m.node_tree.nodes.remove(n) for n in list(m.node_tree.nodes) if n.type=='TEX_IMAGE']
     export(os.path.join(OUT,'characters_lod.glb'),[arm]+objs,export_vertex_color='ACTIVE')
+    import compact as CPT; [CPT.alleger(os.path.join(OUT,f)) for f in('characters.glb','characters_lod.glb')]
     for o in objs: print(o.name,sum(len(p.vertices)-2 for p in o.data.polygons),'tris')
 if __name__=='__main__': main()
