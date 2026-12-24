@@ -39,7 +39,7 @@ export class Animator{
     // lame au contact de la balle
     const bl=o.blade,fw=bl&&two>.5&&(ow<.25||a&&(a.name==='receive'||a.name.startsWith('dek_')))?(o.bladeW??1):0;this.follow+=(fw-this.follow)*(1-Math.exp(-dt*(fw>this.follow?13:16)));
     const si=B.stick;if(this.follow>.01&&(bl||this.lastBl)){if(bl){this.lastBl=this.lastBl||V();this.lastBl.copy(bl)}const T=this.lastBl;t1.set(0,1,0).applyQuaternion(gq[si]);t2.set(0,0,1).applyQuaternion(gq[si]);t3.copy(gp[si]);const LB=.905;t4.copy(t3);const yy=T.y+.035;t5.set(T.x,yy,T.z);t6.subVectors(t5,t4);const d=t6.length();t6.divideScalar(d||1);t4.copy(t5).addScaledVector(t6,-LB);const lift=t4.y-t3.y;t4.lerp(t3,.0);/* pointe vers l'avant */t2.set(o.toe||0,0,1).normalize();const f=this.follow;q2.copy(gq[si]);basisYZ(t6,t2,q3);gq[si].copy(q2.slerp(q3,f));gp[si].lerpVectors(t3,t4,f);this.b[si].position.copy(gp[si]).sub(gp[0]);this.toLocal(si)}
-    if(two>.02){if(one<.98)this.hand('l',two*(1-one));this.hand('r',two,.33-.21*one)}
+    if(two>.02){/* tir : main basse plus loin sur le manche */const ec=a&&/^shot_(slap|one|wrist)$/.test(a.name)?.12*a.w:0;if(one<.98)this.hand('l',two*(1-one));this.hand('r',two,.33-.21*one+ec)}
     this.b[0].updateMatrixWorld(true)}
   fk(){const gq=this.gq,gp=this.gp;for(let i=0;i<NB;i++){const p=PAR[i],b=this.b[i];if(p<0){gq[i].copy(b.quaternion);gp[i].copy(b.position)}else{gq[i].copy(gq[p]).multiply(b.quaternion);gp[i].copy(b.position).applyQuaternion(gq[p]).add(gp[p])}}}
   toLocal(i){const p=PAR[i];q4.copy(this.gq[p]).invert().multiply(this.gq[i]);this.b[i].quaternion.copy(q4)}
