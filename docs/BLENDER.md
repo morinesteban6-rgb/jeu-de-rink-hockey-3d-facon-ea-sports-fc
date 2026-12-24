@@ -4,6 +4,7 @@ Blender 4.5 LTS, piloté en Python 3.11, sans interface (méthode utilisée et t
 
     python3.11 -m venv venv && venv/bin/pip install "bpy==4.5.*" numpy pillow
     venv/bin/python blender/characters.py
+    venv/bin/python blender/visage.py      # après characters.py, qui réécrit heads.json
     venv/bin/python blender/animations.py
     venv/bin/python blender/arena.py
 

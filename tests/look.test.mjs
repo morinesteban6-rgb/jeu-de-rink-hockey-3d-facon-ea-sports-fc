@@ -6,4 +6,4 @@ test('choix appliqué, rechargé, puis remis d’origine, sans toucher aux autre
 test('le nom n’est jamais écrit dans la sauvegarde ; valeurs inconnues ignorées',()=>{const s=mem();loadLooks(null);setLook(s,P,{f:'v2',h:1});assert.ok(!JSON.stringify(s.d).includes(P.name));loadLooks({a:{f:'zz'},b:null,c:{f:'v1',h:99}});assert.ok(!lookOf(P))});
 test('joueur renommé : l’apparence suit ; joueur retiré : elle est effacée',()=>{const s=mem();loadLooks(null);setLook(s,P,{f:'v3',h:2});moveLook(s,P,'NOUVEAU');assert.equal(headOf({...P,name:'NOUVEAU'}),'v3');assert.ok(!lookOf(P));
   setLook(s,P,{f:'v3',h:2});const R={clubs:{},players:{[mark(P.first+P.name)]:['X','Y']}};cleanSaves(s,R);assert.ok(!s.val('look')[mark(P.first+P.name)]);assert.equal(Object.keys(s.val('look')).length,1)});
-test('tous les joueurs ont un visage connu',()=>{loadLooks(null);for(const t of Object.values(W))for(const p of allOf(t))assert.match(headOf(p),/^v[0-7]$/)});
+test('tous les joueurs ont un visage connu',()=>{loadLooks(null);for(const t of Object.values(W))for(const p of allOf(t))assert.match(headOf(p),/^v[0-8]$/)});
