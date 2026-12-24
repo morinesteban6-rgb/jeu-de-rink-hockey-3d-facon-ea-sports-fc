@@ -42,10 +42,10 @@ export const starOf=se=>once('t'+se,()=>({k:draw('or',rng(se*613+3),x=>x.p.ovr>=
 /** price : pièces ; jet : jetons ; odds : rang d'une carte normale ; sp : cartes spéciales, en % par carte ; sure : garantie sur la dernière carte. Tout est affiché tel quel dans le jeu */
 export const PACKS={
  bronze:{n:'Paquet Bronze',price:500,cards:4,odds:{bronze:80,argent:18,or:2},sp:{feu:1}},
- argent:{n:'Paquet Argent',price:1500,jet:40,cards:4,odds:{bronze:25,argent:65,or:10},sp:{feu:2,sem:1},sure:'argent'},
- or:{n:'Paquet Or',price:4500,jet:120,cards:5,odds:{bronze:0,argent:62,or:38},sp:{feu:4,sem:1.5,evt:1},sure:'or'},
- elite:{n:'Paquet Élite',price:13000,jet:300,cards:6,odds:{bronze:0,argent:35,or:65},sp:{feu:7,sem:4,evt:3},sure:'sp'},
- choix:{n:'Choix du joueur',price:9000,jet:220,pick:3,cards:3,odds:{bronze:0,argent:0,or:100},sp:{feu:10,sem:6,evt:4}},
+ argent:{n:'Paquet Argent',price:1500,jet:50,cards:4,odds:{bronze:25,argent:65,or:10},sp:{feu:2,sem:1},sure:'argent'},
+ or:{n:'Paquet Or',price:4500,jet:150,cards:5,odds:{bronze:0,argent:62,or:38},sp:{feu:4,sem:1.5,evt:1},sure:'or'},
+ elite:{n:'Paquet Élite',price:13000,jet:400,cards:6,odds:{bronze:0,argent:35,or:65},sp:{feu:7,sem:4,evt:3},sure:'sp'},
+ choix:{n:'Choix du joueur',price:9000,jet:280,pick:3,cards:3,odds:{bronze:0,argent:0,or:100},sp:{feu:10,sem:6,evt:4}},
  champion:{n:'Paquet Champion',cards:4,odds:{bronze:0,argent:20,or:80},sp:{feu:6,sem:5,evt:4},sure:'champ'}};
 export const PK=Object.keys(PACKS);
 const SUREN={argent:'Argent ou mieux',or:'Or ou mieux',sp:'spéciale',champ:'Champion'};
